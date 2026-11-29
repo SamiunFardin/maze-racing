@@ -1131,7 +1131,9 @@
     /* --------------------------------------------------------------------------
        SECTION 0: PWA SERVICE WORKER REGISTRATION & VERSION CHECK
        -------------------------------------------------------------------------- */
-    const CURRENT_GAME_VERSION = '1.4.9';
+    const CURRENT_GAME_VERSION = '1.4.10';
+    const LOADING_SCREEN_MIN_DURATION_MS = 5000;
+    const loadingScreenStartedAt = performance.now();
     const SUPABASE_PROJECT_URL = 'https://jqolvwzonrutoqmnmvys.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_TETw-FSaSLTHwDJQ3Kq8wg_5PY4FJDA';
     const supabaseClient = window.supabase?.createClient
@@ -2354,18 +2356,21 @@
         || navigator.standalone === true;
       installHint.classList.toggle('hidden', isInstalled);
 
+      statusText.textContent = 'Track ready — buckle up!';
+      progressTrack.setAttribute('aria-valuenow', '100');
+      progressTrack.setAttribute('aria-valuetext', 'Track ready');
+      loadingScreen.classList.add('loading-ready');
+
+      const remainingVisibleTime = Math.max(
+        0,
+        LOADING_SCREEN_MIN_DURATION_MS - (performance.now() - loadingScreenStartedAt)
+      );
       setTimeout(() => {
-        statusText.textContent = 'Track ready — buckle up!';
-        progressTrack.setAttribute('aria-valuenow', '100');
-        progressTrack.setAttribute('aria-valuetext', 'Track ready');
-        loadingScreen.classList.add('loading-ready');
+        loadingScreen.style.opacity = '0';
         setTimeout(() => {
-          loadingScreen.style.opacity = '0';
-          setTimeout(() => {
-            loadingScreen.classList.add('hidden');
-          }, 700);
-        }, 360);
-      }, 240);
+          loadingScreen.classList.add('hidden');
+        }, 700);
+      }, remainingVisibleTime);
     }
 
     function resizeCanvas() {
