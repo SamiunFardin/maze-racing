@@ -947,7 +947,7 @@
     /* --------------------------------------------------------------------------
        SECTION 0: PWA SERVICE WORKER REGISTRATION & VERSION CHECK
        -------------------------------------------------------------------------- */
-    const CURRENT_GAME_VERSION = '1.4.5';
+    const CURRENT_GAME_VERSION = '1.4.7';
     const SUPABASE_PROJECT_URL = 'https://jqolvwzonrutoqmnmvys.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_TETw-FSaSLTHwDJQ3Kq8wg_5PY4FJDA';
     const supabaseClient = window.supabase?.createClient
@@ -2016,7 +2016,7 @@
       const pCtx = pCanvas.getContext('2d');
 
       // Uniform deep slate-charcoal asphalt base
-      pCtx.fillStyle = '#131a26';
+      pCtx.fillStyle = '#18212d';
       pCtx.fillRect(0, 0, 140, 140);
 
       // Deterministic pseudo-random isotropic mineral aggregate (no directional streaks or white shadows)
@@ -2026,18 +2026,18 @@
         return seed / 4294967296;
       };
 
-      for (let i = 0; i < 1600; i++) {
+      for (let i = 0; i < 1800; i++) {
         const gx = Math.floor(rand() * 140);
         const gy = Math.floor(rand() * 140);
         const roll = rand();
-        if (roll < 0.14) {
-          pCtx.fillStyle = 'rgba(195, 214, 240, 0.045)';
+        if (roll < 0.18) {
+          pCtx.fillStyle = 'rgba(195, 214, 240, 0.055)';
           pCtx.fillRect(gx, gy, 1.3, 1.3);
-        } else if (roll < 0.62) {
-          pCtx.fillStyle = 'rgba(5, 8, 15, 0.36)';
+        } else if (roll < 0.64) {
+          pCtx.fillStyle = 'rgba(5, 8, 15, 0.28)';
           pCtx.fillRect(gx, gy, 1.5, 1.5);
         } else {
-          pCtx.fillStyle = 'rgba(43, 108, 184, 0.032)';
+          pCtx.fillStyle = 'rgba(43, 108, 184, 0.045)';
           pCtx.fillRect(gx, gy, 1.2, 1.2);
         }
       }
@@ -2980,11 +2980,13 @@
     }
 
     function drawApexCurbStripe(x, y, length, side) {
-      const segCount = 6;
+      const segCount = 7;
       const segLen = length / segCount;
+      const startCol = Math.round(x / TILE_SIZE);
+      const startRow = Math.round(y / TILE_SIZE);
+      const startPhase = (startCol + startRow) & 1;
       for (let i = 0; i < segCount; i++) {
-        // Deep royal blue & vibrant amber-gold alternating FIA circuit curbs
-        ctx.fillStyle = i % 2 === 0 ? '#1b4d8f' : '#f5b000';
+        ctx.fillStyle = (i + startPhase) % 2 === 0 ? '#1b4d8f' : '#f5b000';
         if (side === 'top') {
           ctx.fillRect(x + i * segLen, y, segLen + 0.5, 5);
         } else if (side === 'bottom') {
@@ -2995,6 +2997,18 @@
           ctx.fillRect(x - 5, y + i * segLen, 5, segLen + 0.5);
         }
       }
+    }
+
+    function drawApexCornerCap(x, y, col, row) {
+      ctx.save();
+      ctx.fillStyle = ((col + row) & 1) === 0 ? '#1b4d8f' : '#f5b000';
+      ctx.beginPath();
+      ctx.roundRect(x - 3, y - 3, 6, 6, 1.5);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(7, 12, 20, 0.85)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
     }
 
     function drawCheckeredZone(x, y, size, primaryColor, secondaryColor) {
@@ -3168,23 +3182,11 @@
             if (leftW) drawApexCurbStripe(x, y, TILE_SIZE, 'left');
             if (rightW) drawApexCurbStripe(x + TILE_SIZE, y, TILE_SIZE, 'right');
 
-            // Smooth corner curb caps where two walls meet at an inner apex
-            if (topW && leftW) {
-              ctx.fillStyle = '#f5b000';
-              ctx.fillRect(x, y, 6, 6);
-            }
-            if (topW && rightW) {
-              ctx.fillStyle = '#1b4d8f';
-              ctx.fillRect(x + TILE_SIZE - 6, y, 6, 6);
-            }
-            if (botW && leftW) {
-              ctx.fillStyle = '#1b4d8f';
-              ctx.fillRect(x, y + TILE_SIZE - 6, 6, 6);
-            }
-            if (botW && rightW) {
-              ctx.fillStyle = '#f5b000';
-              ctx.fillRect(x + TILE_SIZE - 6, y + TILE_SIZE - 6, 6, 6);
-            }
+            // Use one world-grid color at each curb junction so both edges match.
+            if (topW && leftW) drawApexCornerCap(x, y, c, r);
+            if (topW && rightW) drawApexCornerCap(x + TILE_SIZE, y, c + 1, r);
+            if (botW && leftW) drawApexCornerCap(x, y + TILE_SIZE, c, r + 1);
+            if (botW && rightW) drawApexCornerCap(x + TILE_SIZE, y + TILE_SIZE, c + 1, r + 1);
 
             // Continuous white track boundary shoulder lines that connect cleanly around corners
             ctx.strokeStyle = 'rgba(241, 246, 252, 0.34)';
@@ -3225,25 +3227,57 @@
               ctx.beginPath(); ctx.arc(x + TILE_SIZE, y + TILE_SIZE, shOff, Math.PI, Math.PI * 1.5); ctx.stroke();
             }
 
-            // Continuous Centerline Guidance connecting every open exit from the tile center
+            // Layered lane wear and center markings follow each road tile without crossing into the next tile.
             const cx = x + TILE_SIZE / 2;
             const cy = y + TILE_SIZE / 2;
-            ctx.strokeStyle = 'rgba(255, 202, 40, 0.28)';
-            ctx.lineWidth = 2;
-            ctx.setLineDash([9, 8]);
-            if (!topW) {
-              ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, y); ctx.stroke();
-            }
-            if (!botW) {
-              ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, y + TILE_SIZE); ctx.stroke();
-            }
-            if (!leftW) {
-              ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, cy); ctx.stroke();
-            }
-            if (!rightW) {
-              ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x + TILE_SIZE, cy); ctx.stroke();
-            }
+            const laneArms = [];
+            if (!topW) laneArms.push([x + TILE_SIZE / 2, y, 0, -1]);
+            if (!botW) laneArms.push([x + TILE_SIZE / 2, y + TILE_SIZE, 0, 1]);
+            if (!leftW) laneArms.push([x, y + TILE_SIZE / 2, -1, 0]);
+            if (!rightW) laneArms.push([x + TILE_SIZE, y + TILE_SIZE / 2, 1, 0]);
+
+            ctx.save();
+            ctx.lineCap = 'round';
             ctx.setLineDash([]);
+
+            ctx.strokeStyle = 'rgba(130, 153, 182, 0.045)';
+            ctx.lineWidth = 24;
+            for (const [endX, endY] of laneArms) {
+              ctx.beginPath();
+              ctx.moveTo(cx, cy);
+              ctx.lineTo(endX, endY);
+              ctx.stroke();
+            }
+
+            ctx.strokeStyle = 'rgba(3, 7, 14, 0.20)';
+            ctx.lineWidth = 3.5;
+            for (const [endX, endY, normalX, normalY] of laneArms) {
+              for (const offset of [-10, 10]) {
+                ctx.beginPath();
+                ctx.moveTo(cx + normalX * offset, cy + normalY * offset);
+                ctx.lineTo(endX + normalX * offset, endY + normalY * offset);
+                ctx.stroke();
+              }
+            }
+
+            ctx.setLineDash([7, 7]);
+            ctx.strokeStyle = 'rgba(3, 7, 14, 0.66)';
+            ctx.lineWidth = 4;
+            for (const [endX, endY] of laneArms) {
+              ctx.beginPath();
+              ctx.moveTo(cx, cy);
+              ctx.lineTo(endX, endY);
+              ctx.stroke();
+            }
+            ctx.strokeStyle = 'rgba(255, 202, 40, 0.58)';
+            ctx.lineWidth = 1.7;
+            for (const [endX, endY] of laneArms) {
+              ctx.beginPath();
+              ctx.moveTo(cx, cy);
+              ctx.lineTo(endX, endY);
+              ctx.stroke();
+            }
+            ctx.restore();
           }
         }
       }
@@ -3312,65 +3346,68 @@
 
           // 3. Sculpted Corner Joints (Convex Outer Corners & Concave Inner L/T/X Junctions)
           const drawCornerCap = (cx, cy) => {
+            ctx.save();
             ctx.fillStyle = '#0d1b30';
-            ctx.fillRect(cx - 5, cy - 5, 10, 10);
+            ctx.beginPath();
+            ctx.roundRect(cx - 6, cy - 6, 12, 12, 2.5);
+            ctx.fill();
             ctx.strokeStyle = '#4b91e8';
-            ctx.lineWidth = 1.3;
-            ctx.strokeRect(cx - 4.5, cy - 4.5, 9, 9);
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
             ctx.fillStyle = '#ffca28';
-            ctx.fillRect(cx - 1.5, cy - 1.5, 3, 3);
+            ctx.beginPath();
+            ctx.roundRect(cx - 1.5, cy - 1.5, 3, 3, 0.8);
+            ctx.fill();
+            ctx.restore();
           };
 
           // Convex outer corners (where two exposed sides meet)
-          if (!topW && !leftW) drawCornerCap(x + 5, y + 5);
-          if (!topW && !rightW) drawCornerCap(x + TILE_SIZE - 5, y + 5);
-          if (!botW && !leftW) drawCornerCap(x + 5, y + TILE_SIZE - 5);
-          if (!botW && !rightW) drawCornerCap(x + TILE_SIZE - 5, y + TILE_SIZE - 5);
+          if (!topW && !leftW) drawCornerCap(x, y);
+          if (!topW && !rightW) drawCornerCap(x + TILE_SIZE, y);
+          if (!botW && !leftW) drawCornerCap(x, y + TILE_SIZE);
+          if (!botW && !rightW) drawCornerCap(x + TILE_SIZE, y + TILE_SIZE);
 
-          // Concave inner corners (where wall turns 90 degrees into another wall)
-          if (topW && leftW && !tlW) {
-            ctx.fillStyle = '#12243f';
-            ctx.fillRect(x, y, trimW + 2, trimW + 2);
-            ctx.strokeStyle = '#ffca28';
+          // Rounded inner corner joints soften the road-facing 90-degree wall turns.
+          const drawInnerCornerJoint = (cornerX, cornerY, directionX, directionY) => {
+            const radius = 9;
+            const drawArc = () => {
+              ctx.beginPath();
+              ctx.moveTo(cornerX, cornerY + directionY * radius);
+              ctx.quadraticCurveTo(
+                cornerX,
+                cornerY,
+                cornerX + directionX * radius,
+                cornerY
+              );
+              ctx.stroke();
+            };
+
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#070d17';
+            ctx.lineWidth = 7;
+            drawArc();
+            ctx.strokeStyle = '#1b4d8f';
+            ctx.lineWidth = 4;
+            drawArc();
+            ctx.strokeStyle = '#f5b000';
             ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(x, y + trimW + 1);
-            ctx.lineTo(x + trimW + 1, y + trimW + 1);
-            ctx.lineTo(x + trimW + 1, y);
-            ctx.stroke();
+            drawArc();
+            ctx.restore();
+          };
+
+          if (topW && leftW && !tlW) {
+            drawInnerCornerJoint(x, y, 1, 1);
           }
           if (topW && rightW && !trW) {
-            ctx.fillStyle = '#12243f';
-            ctx.fillRect(x + TILE_SIZE - trimW - 2, y, trimW + 2, trimW + 2);
-            ctx.strokeStyle = '#ffca28';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(x + TILE_SIZE, y + trimW + 1);
-            ctx.lineTo(x + TILE_SIZE - trimW - 1, y + trimW + 1);
-            ctx.lineTo(x + TILE_SIZE - trimW - 1, y);
-            ctx.stroke();
+            drawInnerCornerJoint(x + TILE_SIZE, y, -1, 1);
           }
           if (botW && leftW && !blW) {
-            ctx.fillStyle = '#12243f';
-            ctx.fillRect(x, y + TILE_SIZE - trimW - 2, trimW + 2, trimW + 2);
-            ctx.strokeStyle = '#ffca28';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(x, y + TILE_SIZE - trimW - 1);
-            ctx.lineTo(x + trimW + 1, y + TILE_SIZE - trimW - 1);
-            ctx.lineTo(x + trimW + 1, y + TILE_SIZE);
-            ctx.stroke();
+            drawInnerCornerJoint(x, y + TILE_SIZE, 1, -1);
           }
           if (botW && rightW && !brW) {
-            ctx.fillStyle = '#12243f';
-            ctx.fillRect(x + TILE_SIZE - trimW - 2, y + TILE_SIZE - trimW - 2, trimW + 2, trimW + 2);
-            ctx.strokeStyle = '#ffca28';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(x + TILE_SIZE, y + TILE_SIZE - trimW - 1);
-            ctx.lineTo(x + TILE_SIZE - trimW - 1, y + TILE_SIZE - trimW - 1);
-            ctx.lineTo(x + TILE_SIZE - trimW - 1, y + TILE_SIZE);
-            ctx.stroke();
+            drawInnerCornerJoint(x + TILE_SIZE, y + TILE_SIZE, -1, -1);
           }
         }
       }
