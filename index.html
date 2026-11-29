@@ -174,6 +174,18 @@
       -webkit-mask-image: radial-gradient(ellipse at center, #000 0%, transparent 74%);
       mask-image: radial-gradient(ellipse at center, #000 0%, transparent 74%);
     }
+    #modal-loading-screen::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 14% 24%, rgba(59, 125, 209, 0.18), transparent 28%),
+        radial-gradient(ellipse at 86% 76%, rgba(245, 176, 0, 0.09), transparent 24%),
+        radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 0, 0.42) 100%);
+      animation: loading-ambient-pulse 9s ease-in-out infinite alternate;
+    }
     #modal-loading-screen > .max-w-xs {
       position: relative;
       z-index: 1;
@@ -181,12 +193,50 @@
     @keyframes loading-grid-drift {
       to { background-position: 0 92px, 92px 0; }
     }
+    @keyframes loading-ambient-pulse {
+      from { opacity: 0.62; transform: scale(1); }
+      to { opacity: 0.94; transform: scale(1.035); }
+    }
     .loading-maze-panel {
-      padding: 6px;
-      border: 1px solid rgba(75, 145, 232, 0.24);
+      padding: 7px;
+      border: 1px solid rgba(75, 145, 232, 0.34);
       border-radius: 17px;
-      background: linear-gradient(180deg, rgba(13, 27, 47, 0.96), rgba(7, 13, 23, 0.96));
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 28px rgba(0, 0, 0, 0.28);
+      background:
+        linear-gradient(135deg, rgba(25, 50, 82, 0.34), transparent 48%),
+        linear-gradient(180deg, rgba(13, 27, 47, 0.98), rgba(7, 13, 23, 0.98));
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.06),
+        0 12px 28px rgba(0, 0, 0, 0.34),
+        0 0 22px rgba(43, 108, 184, 0.1);
+    }
+    .loading-maze-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1px 5px 6px;
+      margin-bottom: 5px;
+      border-bottom: 1px solid rgba(75, 145, 232, 0.16);
+      color: #8ea7c7;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+    .loading-maze-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #c2d4ea;
+      letter-spacing: 0.14em;
+    }
+    .loading-maze-live-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ffca28;
+      box-shadow: 0 0 8px rgba(255, 202, 40, 0.7);
+      animation: loading-status-pulse 1.2s ease-in-out infinite;
     }
     .loading-maze-svg {
       display: block;
@@ -196,6 +246,7 @@
     .loading-maze-route {
       stroke-dasharray: 8 12;
       animation: loading-route-flow 2.2s linear infinite;
+      filter: drop-shadow(0 0 3px rgba(255, 202, 40, 0.64));
     }
     @keyframes loading-route-flow {
       to { stroke-dashoffset: -40; }
@@ -239,11 +290,13 @@
     }
     @media (prefers-reduced-motion: reduce) {
       #modal-loading-screen::before,
+      #modal-loading-screen::after,
       .animate-car-float,
       .animate-shimmer,
       .loading-maze-route,
       #loading-progress-bar,
-      .loading-status-dot {
+      .loading-status-dot,
+      .loading-maze-live-dot {
         animation: none !important;
       }
       #loading-progress-bar {
@@ -294,6 +347,9 @@
       }
       .loading-maze-panel {
         padding: 3px;
+      }
+      .loading-maze-header {
+        display: none;
       }
       .loading-maze-svg {
         max-height: 72px;
@@ -505,6 +561,10 @@
       </div>
 
       <div class="loading-maze-panel" aria-hidden="true">
+        <div class="loading-maze-header">
+          <span>Route preview</span>
+          <span class="loading-maze-live"><span class="loading-maze-live-dot"></span> Scanning</span>
+        </div>
         <svg class="loading-maze-svg" viewBox="0 0 240 92" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="loadingMazeBg" x1="120" y1="0" x2="120" y2="92" gradientUnits="userSpaceOnUse">
@@ -513,12 +573,15 @@
             </linearGradient>
           </defs>
           <rect x="0.5" y="0.5" width="239" height="91" rx="13" fill="url(#loadingMazeBg)" stroke="#1e4b85" stroke-opacity="0.46"/>
-          <path d="M20 70H56V48H96V22H158V44H218V70H176V58H136" stroke="#1e3554" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M20 70H56V48H96V22H158V44H218V70H176V58H136" stroke="#4b91e8" stroke-opacity="0.34" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path class="loading-maze-route" d="M20 70H56V48H96V22H158V44H218V70H176V58H136" stroke="#ffca28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M20 22H62V35M78 22V35H96M177 22V31M197 44V58M83 70V60" stroke="#2b4a70" stroke-opacity="0.78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M20 22H56V38H76M70 20V39H86M111 49V67H132M164 31V42H179M202 52V68H180M27 52V64H43M74 72V63H86M117 52V63H134M204 31V42H216M225 52V64H211" stroke="#31557d" stroke-opacity="0.72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M18 72H54V52H92V24H146V50H190V24H222" stroke="#4b91e8" stroke-opacity="0.15" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M18 72H54V52H92V24H146V50H190V24H222" stroke="#172b47" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M18 72H54V52H92V24H146V50H190V24H222" stroke="#68a9f7" stroke-opacity="0.58" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="loading-maze-route" d="M18 72H54V52H92V24H146V50H190V24H222" stroke="#ffca28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M18 65V79M21 66V78" stroke="#68a9f7" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M218 17V31M219 18H228L225 21L228 24H219Z" fill="#ffca28" stroke="#ffca28" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           <g id="loading-maze-runner">
-            <animateMotion dur="7s" repeatCount="indefinite" rotate="auto" path="M20 70H56V48H96V22H158V44H218V70H176V58H136"/>
+            <animateMotion dur="7s" repeatCount="indefinite" rotate="auto" path="M18 72H54V52H92V24H146V50H190V24H222"/>
             <path d="M-6 -3.2V3.2C-6 4.1-5.3 4.6-4.4 4.2L5.5 1.2C7.2 0.7 7.2-0.7 5.5-1.2L-4.4-4.2C-5.3-4.6-6-4.1-6-3.2Z" fill="#ffd54f" stroke="#fff3c4" stroke-width="0.7"/>
             <path d="M-2.8-2.1H1.5L3.1 0L1.5 2.1H-2.8L-3.8 0L-2.8-2.1Z" fill="#10213a" stroke="#68a9f7" stroke-width="0.65"/>
             <path d="M4.6-1.1L6.2-0.5V0.5L4.6 1.1" stroke="#ffffff" stroke-width="0.8" stroke-linecap="round"/>
@@ -1131,7 +1194,7 @@
     /* --------------------------------------------------------------------------
        SECTION 0: PWA SERVICE WORKER REGISTRATION & VERSION CHECK
        -------------------------------------------------------------------------- */
-    const CURRENT_GAME_VERSION = '1.4.10';
+    const CURRENT_GAME_VERSION = '1.4.11';
     const LOADING_SCREEN_MIN_DURATION_MS = 5000;
     const loadingScreenStartedAt = performance.now();
     const SUPABASE_PROJECT_URL = 'https://jqolvwzonrutoqmnmvys.supabase.co';
