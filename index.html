@@ -136,7 +136,7 @@
       pointer-events: none;
     }
 
-    /* Loading Logo Animations */
+    /* Loading Screen Motion */
     @keyframes carFloat {
       0%, 100% { transform: translateY(0) scale(1); }
       50% { transform: translateY(-5px) scale(1.015); }
@@ -149,6 +149,158 @@
     }
     .animate-shimmer {
       animation: shimmer 2.2s infinite;
+    }
+    #modal-loading-screen {
+      isolation: isolate;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 34%, rgba(35, 83, 142, 0.24), transparent 48%),
+        radial-gradient(ellipse at 50% 92%, rgba(245, 176, 0, 0.07), transparent 36%),
+        #070c14;
+    }
+    #modal-loading-screen::before {
+      content: '';
+      position: absolute;
+      inset: -28%;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(75, 145, 232, 0.13) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(75, 145, 232, 0.13) 1px, transparent 1px);
+      background-size: 46px 46px;
+      transform: perspective(520px) rotateX(58deg) scale(1.4);
+      transform-origin: center 72%;
+      animation: loading-grid-drift 26s linear infinite;
+      -webkit-mask-image: radial-gradient(ellipse at center, #000 0%, transparent 74%);
+      mask-image: radial-gradient(ellipse at center, #000 0%, transparent 74%);
+    }
+    #modal-loading-screen > .max-w-xs {
+      position: relative;
+      z-index: 1;
+    }
+    @keyframes loading-grid-drift {
+      to { background-position: 0 92px, 92px 0; }
+    }
+    .loading-maze-panel {
+      padding: 6px;
+      border: 1px solid rgba(75, 145, 232, 0.24);
+      border-radius: 17px;
+      background: linear-gradient(180deg, rgba(13, 27, 47, 0.96), rgba(7, 13, 23, 0.96));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 28px rgba(0, 0, 0, 0.28);
+    }
+    .loading-maze-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .loading-maze-route {
+      stroke-dasharray: 8 12;
+      animation: loading-route-flow 2.2s linear infinite;
+    }
+    @keyframes loading-route-flow {
+      to { stroke-dashoffset: -40; }
+    }
+    .loading-progress-track {
+      height: 7px;
+      overflow: hidden;
+      padding: 1px;
+      border: 1px solid rgba(59, 125, 209, 0.36);
+      border-radius: 999px;
+      background: #0c1524;
+    }
+    #loading-progress-bar {
+      width: 36%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #2b6cb8, #68a9f7 45%, #ffca28);
+      box-shadow: 0 0 10px rgba(104, 169, 247, 0.42);
+      animation: loading-progress-sweep 1.7s ease-in-out infinite;
+    }
+    @keyframes loading-progress-sweep {
+      from { transform: translateX(-120%); }
+      to { transform: translateX(290%); }
+    }
+    .loading-ready #loading-progress-bar {
+      width: 100%;
+      transform: none;
+      animation: none;
+      transition: width 320ms ease-out;
+    }
+    .loading-status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ffca28;
+      box-shadow: 0 0 9px rgba(255, 202, 40, 0.72);
+      animation: loading-status-pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes loading-status-pulse {
+      50% { opacity: 0.35; transform: scale(0.78); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #modal-loading-screen::before,
+      .animate-car-float,
+      .animate-shimmer,
+      .loading-maze-route,
+      #loading-progress-bar,
+      .loading-status-dot {
+        animation: none !important;
+      }
+      #loading-progress-bar {
+        transition: none !important;
+      }
+      #loading-maze-runner {
+        display: none;
+      }
+      #modal-loading-screen {
+        transition: none !important;
+      }
+    }
+    @media (max-height: 560px) {
+      #modal-loading-screen {
+        padding-top: 12px;
+        padding-bottom: 12px;
+      }
+      #modal-loading-screen > .max-w-xs > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 0.65rem;
+      }
+      #modal-loading-screen .animate-car-float {
+        width: 7rem;
+        height: 7rem;
+      }
+      #modal-loading-screen .animate-car-float > svg {
+        width: 5.5rem;
+        height: 5.5rem;
+      }
+      #loading-install-hint {
+        display: none;
+      }
+    }
+    @media (max-height: 420px) {
+      #modal-loading-screen {
+        padding-top: 8px;
+        padding-bottom: 8px;
+      }
+      #modal-loading-screen .animate-car-float {
+        width: 5.5rem;
+        height: 5.5rem;
+      }
+      #modal-loading-screen .animate-car-float > svg {
+        width: 4.25rem;
+        height: 4.25rem;
+      }
+      #modal-loading-screen > .max-w-xs > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 0.4rem;
+      }
+      .loading-maze-panel {
+        padding: 3px;
+      }
+      .loading-maze-svg {
+        max-height: 72px;
+      }
+      .pit-card {
+        padding: 0.5rem;
+      }
     }
 
     /* ==========================================================================
@@ -352,17 +504,49 @@
         <p class="text-xs text-[#9bb3d1] mt-2 tracking-wide font-medium">Precision Driving Through Every Turn.</p>
       </div>
 
-      <div class="w-full bg-[#0c1524] border border-[#1e4b85]/45 rounded-full h-2.5 overflow-hidden p-0.5">
-        <div id="loading-progress-bar" class="bg-gradient-to-r from-[#2b6cb8] to-[#ffca28] h-full rounded-full transition-all duration-300" style="width: 0%;"></div>
+      <div class="loading-maze-panel" aria-hidden="true">
+        <svg class="loading-maze-svg" viewBox="0 0 240 92" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="loadingMazeBg" x1="120" y1="0" x2="120" y2="92" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#10213a"/>
+              <stop offset="1" stop-color="#091321"/>
+            </linearGradient>
+          </defs>
+          <rect x="0.5" y="0.5" width="239" height="91" rx="13" fill="url(#loadingMazeBg)" stroke="#1e4b85" stroke-opacity="0.46"/>
+          <path d="M20 70H56V48H96V22H158V44H218V70H176V58H136" stroke="#1e3554" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M20 70H56V48H96V22H158V44H218V70H176V58H136" stroke="#4b91e8" stroke-opacity="0.34" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="loading-maze-route" d="M20 70H56V48H96V22H158V44H218V70H176V58H136" stroke="#ffca28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M20 22H62V35M78 22V35H96M177 22V31M197 44V58M83 70V60" stroke="#2b4a70" stroke-opacity="0.78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <g id="loading-maze-runner">
+            <animateMotion dur="7s" repeatCount="indefinite" rotate="auto" path="M20 70H56V48H96V22H158V44H218V70H176V58H136"/>
+            <path d="M-6 -3.2V3.2C-6 4.1-5.3 4.6-4.4 4.2L5.5 1.2C7.2 0.7 7.2-0.7 5.5-1.2L-4.4-4.2C-5.3-4.6-6-4.1-6-3.2Z" fill="#ffd54f" stroke="#fff3c4" stroke-width="0.7"/>
+            <path d="M-2.8-2.1H1.5L3.1 0L1.5 2.1H-2.8L-3.8 0L-2.8-2.1Z" fill="#10213a" stroke="#68a9f7" stroke-width="0.65"/>
+            <path d="M4.6-1.1L6.2-0.5V0.5L4.6 1.1" stroke="#ffffff" stroke-width="0.8" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#c2d4ea]">
+        <span class="loading-status-dot" aria-hidden="true"></span>
+        <span id="loading-status-text" role="status" aria-live="polite" aria-atomic="true">Preparing the circuit</span>
+      </div>
+
+      <div class="loading-progress-track" role="progressbar" aria-label="Preparing Turbo Maze Racer" aria-valuetext="Loading">
+        <div id="loading-progress-bar"></div>
       </div>
 
       <div class="pit-card rounded-xl p-3 text-left space-y-1 shadow-lg">
         <div class="text-[10px] font-bold text-[#ffca28] uppercase flex items-center gap-1.5">
-          <i class="fa-solid fa-cloud-arrow-down text-[#68a9f7]"></i> Ready to Install as App
+          <i class="fa-solid fa-flag-checkered text-[#68a9f7]"></i> Racing Tip
         </div>
         <p class="text-xs text-[#d6e4f5] leading-relaxed" id="loading-tip-text">
-          Tap browser menu and select "Install app" to add to your home screen!
+          Visit the Garage to customize your car before the next race.
         </p>
+      </div>
+
+      <div id="loading-install-hint" class="hidden text-center text-[10px] text-[#8ea7c7]">
+        <i class="fa-solid fa-download text-[#68a9f7] mr-1"></i>
+        Add Turbo Maze to your home screen from your browser menu.
       </div>
     </div>
   </div>
@@ -947,7 +1131,7 @@
     /* --------------------------------------------------------------------------
        SECTION 0: PWA SERVICE WORKER REGISTRATION & VERSION CHECK
        -------------------------------------------------------------------------- */
-    const CURRENT_GAME_VERSION = '1.4.8';
+    const CURRENT_GAME_VERSION = '1.4.9';
     const SUPABASE_PROJECT_URL = 'https://jqolvwzonrutoqmnmvys.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_TETw-FSaSLTHwDJQ3Kq8wg_5PY4FJDA';
     const supabaseClient = window.supabase?.createClient
@@ -2155,27 +2339,33 @@
     function runInitialLoadingScreen() {
       const loadingScreen = document.getElementById('modal-loading-screen');
       const progressBar = document.getElementById('loading-progress-bar');
+      const progressTrack = progressBar.parentElement;
+      const statusText = document.getElementById('loading-status-text');
+      const installHint = document.getElementById('loading-install-hint');
       const tips = [
-        "PWA installable! You can now install this game to your device home screen.",
         "Visit the Garage to customize your car's model, paint color, racing livery, and stats!",
         "In Night Drive mode, use your twin headlights to read upcoming corners early!",
-        "Press Enter on your keyboard at the victory screen or pre-race tuning to launch quickly!"
+        "Press Enter on your keyboard at the victory screen or pre-race tuning to launch quickly!",
+        "Explore the maze and find a route that helps you beat your best time!"
       ];
-      
-      document.getElementById('loading-tip-text').innerText = tips[Math.floor(Math.random() * tips.length)];
 
-      let progress = 0;
-      const interval = setInterval(() => {
-        progress += 2;
-        progressBar.style.width = `${progress}%`;
-        if (progress >= 100) {
-          clearInterval(interval);
+      document.getElementById('loading-tip-text').innerText = tips[Math.floor(Math.random() * tips.length)];
+      const isInstalled = window.matchMedia?.('(display-mode: standalone)').matches
+        || navigator.standalone === true;
+      installHint.classList.toggle('hidden', isInstalled);
+
+      setTimeout(() => {
+        statusText.textContent = 'Track ready — buckle up!';
+        progressTrack.setAttribute('aria-valuenow', '100');
+        progressTrack.setAttribute('aria-valuetext', 'Track ready');
+        loadingScreen.classList.add('loading-ready');
+        setTimeout(() => {
           loadingScreen.style.opacity = '0';
           setTimeout(() => {
             loadingScreen.classList.add('hidden');
           }, 700);
-        }
-      }, 100);
+        }, 360);
+      }, 240);
     }
 
     function resizeCanvas() {
