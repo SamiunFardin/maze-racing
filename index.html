@@ -947,7 +947,7 @@
     /* --------------------------------------------------------------------------
        SECTION 0: PWA SERVICE WORKER REGISTRATION & VERSION CHECK
        -------------------------------------------------------------------------- */
-    const CURRENT_GAME_VERSION = '1.4.7';
+    const CURRENT_GAME_VERSION = '1.4.8';
     const SUPABASE_PROJECT_URL = 'https://jqolvwzonrutoqmnmvys.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_TETw-FSaSLTHwDJQ3Kq8wg_5PY4FJDA';
     const supabaseClient = window.supabase?.createClient
@@ -2042,6 +2042,20 @@
         }
       }
 
+      for (let i = 0; i < 8; i++) {
+        const px = rand() * 140;
+        const py = rand() * 140;
+        const rx = 10 + rand() * 16;
+        const ry = 4 + rand() * 7;
+        const patch = pCtx.createRadialGradient(px, py, 1, px, py, rx);
+        patch.addColorStop(0, 'rgba(126, 148, 176, 0.045)');
+        patch.addColorStop(1, 'rgba(126, 148, 176, 0)');
+        pCtx.fillStyle = patch;
+        pCtx.beginPath();
+        pCtx.ellipse(px, py, rx, ry, rand() * Math.PI, 0, Math.PI * 2);
+        pCtx.fill();
+      }
+
       return ctx.createPattern(pCanvas, 'repeat');
     }
 
@@ -3133,7 +3147,7 @@
           const mask = currentMaze.wallNeighborMasks[r][c];
           const wall = (mask & 1) !== 0;
 
-          ctx.fillStyle = asphaltPattern || '#131a26';
+          ctx.fillStyle = asphaltPattern || '#18212d';
           ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
 
           if (!wall) {
@@ -3249,8 +3263,8 @@
               ctx.stroke();
             }
 
-            ctx.strokeStyle = 'rgba(3, 7, 14, 0.20)';
-            ctx.lineWidth = 3.5;
+            ctx.strokeStyle = 'rgba(3, 7, 14, 0.27)';
+            ctx.lineWidth = 4;
             for (const [endX, endY, normalX, normalY] of laneArms) {
               for (const offset of [-10, 10]) {
                 ctx.beginPath();
@@ -3260,17 +3274,25 @@
               }
             }
 
-            ctx.setLineDash([7, 7]);
-            ctx.strokeStyle = 'rgba(3, 7, 14, 0.66)';
-            ctx.lineWidth = 4;
+            ctx.setLineDash([9, 9]);
+            ctx.strokeStyle = 'rgba(3, 7, 14, 0.72)';
+            ctx.lineWidth = 5;
             for (const [endX, endY] of laneArms) {
               ctx.beginPath();
               ctx.moveTo(cx, cy);
               ctx.lineTo(endX, endY);
               ctx.stroke();
             }
-            ctx.strokeStyle = 'rgba(255, 202, 40, 0.58)';
-            ctx.lineWidth = 1.7;
+            ctx.strokeStyle = 'rgba(255, 202, 40, 0.68)';
+            ctx.lineWidth = 2.2;
+            for (const [endX, endY] of laneArms) {
+              ctx.beginPath();
+              ctx.moveTo(cx, cy);
+              ctx.lineTo(endX, endY);
+              ctx.stroke();
+            }
+            ctx.strokeStyle = 'rgba(255, 246, 210, 0.42)';
+            ctx.lineWidth = 0.7;
             for (const [endX, endY] of laneArms) {
               ctx.beginPath();
               ctx.moveTo(cx, cy);
@@ -3369,7 +3391,7 @@
 
           // Rounded inner corner joints soften the road-facing 90-degree wall turns.
           const drawInnerCornerJoint = (cornerX, cornerY, directionX, directionY) => {
-            const radius = 9;
+            const radius = 16;
             const drawArc = () => {
               ctx.beginPath();
               ctx.moveTo(cornerX, cornerY + directionY * radius);
@@ -3386,13 +3408,19 @@
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
             ctx.strokeStyle = '#070d17';
-            ctx.lineWidth = 7;
+            ctx.lineWidth = 13;
             drawArc();
             ctx.strokeStyle = '#1b4d8f';
+            ctx.lineWidth = 8;
+            drawArc();
+            ctx.strokeStyle = '#07101c';
             ctx.lineWidth = 4;
             drawArc();
+            ctx.strokeStyle = 'rgba(147, 197, 253, 0.75)';
+            ctx.lineWidth = 1;
+            drawArc();
             ctx.strokeStyle = '#f5b000';
-            ctx.lineWidth = 1.5;
+            ctx.lineWidth = 2;
             drawArc();
             ctx.restore();
           };
