@@ -3389,39 +3389,36 @@
           if (!botW && !leftW) drawCornerCap(x, y + TILE_SIZE);
           if (!botW && !rightW) drawCornerCap(x + TILE_SIZE, y + TILE_SIZE);
 
-          // Rounded inner corner joints soften the road-facing 90-degree wall turns.
+          // Beveled inner corners replace the rounded joint with a clean 45-degree cut.
           const drawInnerCornerJoint = (cornerX, cornerY, directionX, directionY) => {
-            const radius = 16;
-            const drawArc = () => {
-              ctx.beginPath();
-              ctx.moveTo(cornerX, cornerY + directionY * radius);
-              ctx.quadraticCurveTo(
-                cornerX,
-                cornerY,
-                cornerX + directionX * radius,
-                cornerY
-              );
-              ctx.stroke();
-            };
-
+            const bevel = 18;
+            const edgeX = cornerX + directionX * bevel;
+            const edgeY = cornerY + directionY * bevel;
             ctx.save();
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cornerX, cornerY);
+            ctx.lineTo(edgeX, cornerY);
+            ctx.lineTo(cornerX, edgeY);
+            ctx.closePath();
+            ctx.fillStyle = '#0b1728';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(cornerX, edgeY);
+            ctx.lineTo(edgeX, cornerY);
+            ctx.lineCap = 'butt';
             ctx.strokeStyle = '#070d17';
-            ctx.lineWidth = 13;
-            drawArc();
-            ctx.strokeStyle = '#1b4d8f';
             ctx.lineWidth = 8;
-            drawArc();
-            ctx.strokeStyle = '#07101c';
+            ctx.stroke();
+            ctx.strokeStyle = '#2864a8';
             ctx.lineWidth = 4;
-            drawArc();
-            ctx.strokeStyle = 'rgba(147, 197, 253, 0.75)';
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(147, 197, 253, 0.8)';
             ctx.lineWidth = 1;
-            drawArc();
+            ctx.stroke();
             ctx.strokeStyle = '#f5b000';
-            ctx.lineWidth = 2;
-            drawArc();
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
             ctx.restore();
           };
 
