@@ -1207,7 +1207,14 @@
     let accountAuthMode = 'sign-in';
     let accountSyncRequestId = 0;
 
-    async function submitGlobalScore(mazeId, timeMs) {
+    let verifiedRaceRunId = null;
+    let verifiedRaceTrace = [];
+    let verifiedRaceInvalid = false;
+    let verifiedRaceSyncQueue = Promise.resolve();
+    const VERIFIED_TRACE_INTERVAL_MS = 100;
+    const VERIFIED_TRACE_MAX_POINTS = 25000;
+
+    async function invokeScoreVerification(body) {
       if (!supabaseClient) {
         return { authenticated: false };
       }
@@ -1217,21 +1224,77 @@
       if (!sessionData.session) return { authenticated: false };
 
       currentAuthSession = sessionData.session;
+      const { data, error } = await supabaseClient.functions.invoke('verify-turbo-maze-score', { body });
+      if (error) throw error;
+      return { authenticated: true, data, session: sessionData.session };
+    }
+
+    async function startVerifiedRace(mazeId) {
+      const result = await invokeScoreVerification({ action: 'start', maze_id: mazeId });
+      if (!result.authenticated) return false;
+      if (typeof result.data?.run_id !== 'string') {
+        throw new Error('The score verifier did not return a race session.');
+      }
+      verifiedRaceRunId = result.data.run_id;
+      verifiedRaceTrace = [];
+      verifiedRaceInvalid = false;
+      return true;
+    }
+
+    function queueVerifiedRaceAction(action, runId = verifiedRaceRunId) {
+      if (!runId) return;
+      verifiedRaceSyncQueue = verifiedRaceSyncQueue.then(async () => {
+        const result = await invokeScoreVerification({ action, run_id: runId });
+        if (!result.authenticated) throw new Error('Your sign-in session ended during the race.');
+      }).catch(error => {
+        if (verifiedRaceRunId === runId) verifiedRaceInvalid = true;
+        console.error(`Verified race ${action} synchronization failed:`, error);
+      });
+    }
+
+    function recordVerifiedRaceTracePoint(force = false) {
+      if (!verifiedRaceRunId || !gameActive || isPaused) return;
+      const timeMs = Math.max(0, performance.now() - startTime - pausedTimeTotal);
+      const lastPoint = verifiedRaceTrace[verifiedRaceTrace.length - 1];
+      if (!force && lastPoint && timeMs - lastPoint.t_ms < VERIFIED_TRACE_INTERVAL_MS) return;
+      if (verifiedRaceTrace.length >= VERIFIED_TRACE_MAX_POINTS) {
+        verifiedRaceInvalid = true;
+        return;
+      }
+      verifiedRaceTrace.push({ x: car.x, y: car.y, t_ms: Math.round(timeMs) });
+    }
+
+    function abandonVerifiedRace() {
+      const runId = verifiedRaceRunId;
+      verifiedRaceRunId = null;
+      verifiedRaceTrace = [];
+      verifiedRaceInvalid = false;
+      if (runId) queueVerifiedRaceAction('abandon', runId);
+    }
+
+    async function submitGlobalScore() {
+      if (!verifiedRaceRunId || verifiedRaceInvalid) {
+        return { authenticated: Boolean(currentAuthSession?.user), verified: false };
+      }
+      const runId = verifiedRaceRunId;
+      const trace = verifiedRaceTrace.slice();
+      await verifiedRaceSyncQueue;
+      if (verifiedRaceInvalid) throw new Error('The race session could not be synchronized for verification.');
+      const result = await invokeScoreVerification({ action: 'finish', run_id: runId, trace });
+      verifiedRaceRunId = null;
+      verifiedRaceTrace = [];
+      if (!result.authenticated) return { authenticated: false, verified: false };
+
       let profile = currentPlayerProfile;
-      if (!profile || profile.user_id !== sessionData.session.user.id) {
-        profile = await loadPlayerProfile(sessionData.session);
+      if (!profile || profile.user_id !== result.session.user.id) {
+        profile = await loadPlayerProfile(result.session);
       }
       if (!profile) throw new Error('Your player profile could not be loaded.');
 
-      const { data, error } = await supabaseClient.rpc('submit_turbo_maze_best_score', {
-        p_maze_id: mazeId,
-        p_time_ms: Math.round(timeMs)
-      });
-      if (error) throw error;
-
       return {
         authenticated: true,
-        improved: data === true,
+        verified: true,
+        improved: result.data?.improved === true,
         username: profile.username
       };
     }
@@ -2961,6 +3024,7 @@
         return;
       }
 
+      abandonVerifiedRace();
       currentMaze = getOrGenerateMaze(mazeConfig);
       activeGameMode = currentMaze.mode || 'standard';
       if (mazeRenderCacheId !== currentMaze.id) {
@@ -3023,12 +3087,26 @@
       }, 1000);
     }
 
-    function beginActiveGameLoop() {
+    async function beginActiveGameLoop() {
+      verifiedRaceRunId = null;
+      verifiedRaceTrace = [];
+      verifiedRaceInvalid = false;
+      try {
+        await verifiedRaceSyncQueue;
+        await startVerifiedRace(currentMaze.id);
+      } catch (error) {
+        verifiedRaceRunId = null;
+        verifiedRaceTrace = [];
+        verifiedRaceInvalid = true;
+        console.error('Could not start a verified global leaderboard run:', error);
+      }
+
       gameActive = true;
       isPaused = false;
       startTime = performance.now();
       pausedTimeTotal = 0;
       lastFrameTime = performance.now();
+      recordVerifiedRaceTracePoint(true);
 
       if (document.hidden) {
         togglePause();
@@ -3048,6 +3126,7 @@
       
       if (isPaused) {
         pauseStartedAt = performance.now();
+        queueVerifiedRaceAction('pause');
         if (animFrameId) cancelAnimationFrame(animFrameId);
         animFrameId = null;
         AudioEngine.stopBGM();
@@ -3057,6 +3136,7 @@
       } else {
         applyCarModelStats();
         pausedTimeTotal += (performance.now() - pauseStartedAt);
+        queueVerifiedRaceAction('resume');
         lastFrameTime = performance.now();
         AudioEngine.startBGM(activeGameMode === 'dark');
         pauseModal.classList.add('hidden');
@@ -3079,6 +3159,7 @@
       const clampedDt = Math.min(deltaTime, 0.1);
 
       updatePhysics(clampedDt);
+      recordVerifiedRaceTracePoint();
       renderWorld();
 
       elapsedTime = performance.now() - startTime - pausedTimeTotal;
@@ -4298,6 +4379,7 @@
     }
 
     function triggerVictory() {
+      recordVerifiedRaceTracePoint(true);
       gameActive = false;
       isPaused = false;
       AudioEngine.stopBGM();
@@ -4334,11 +4416,15 @@
       const accountButton = document.getElementById('victory-btn-account');
       accountButton.classList.add('hidden');
       globalScoreStatus.textContent = 'Submitting to global leaderboard...';
-      submitGlobalScore(currentMaze.id, timeMs)
+      submitGlobalScore()
         .then(result => {
           if (!result.authenticated) {
             globalScoreStatus.textContent = 'This guest record is saved only on this device. Sign in before your next run to save global scores.';
             accountButton.classList.remove('hidden');
+            return;
+          }
+          if (!result.verified) {
+            globalScoreStatus.textContent = 'This run was saved on this device but could not be verified for the global leaderboard.';
             return;
           }
           globalScoreStatus.textContent = result.improved
@@ -4615,6 +4701,7 @@
       });
 
       bindAction('btn-back-menu', () => {
+        abandonVerifiedRace();
         gameActive = false;
         isPaused = false;
         AudioEngine.stopBGM();
@@ -4629,6 +4716,7 @@
         startCountdownAndRace(currentMaze);
       });
       bindAction('pause-btn-menu', () => {
+        abandonVerifiedRace();
         document.getElementById('modal-pause').classList.add('hidden');
         gameActive = false;
         isPaused = false;
