@@ -2341,6 +2341,13 @@
     let lastHudTimerText = '';
 
     const TILE_SIZE = 70;
+    const ABYSS_DEPTH_BANDS = [
+      [42, 0.2, 0],
+      [96, 0.15, 1],
+      [164, 0.105, 2],
+      [258, 0.068, 3],
+      [380, 0.035, 4]
+    ];
 
     /* Upgraded Isotropic Tarmac Asphalt & Continuous Brick Masonry Wall Patterns */
     let asphaltPattern = null;
@@ -3496,6 +3503,71 @@
       }
     }
 
+    function drawAbyssBackdrop() {
+      const mazeWidth = currentMaze.cols * TILE_SIZE;
+      const mazeHeight = currentMaze.rows * TILE_SIZE;
+      const viewRadius = Math.hypot(canvas.width, canvas.height) / 2 + TILE_SIZE * 5;
+      const now = performance.now();
+
+      const backdrop = ctx.createRadialGradient(car.x, car.y, 0, car.x, car.y, viewRadius);
+      backdrop.addColorStop(0, '#08101d');
+      backdrop.addColorStop(0.58, '#040812');
+      backdrop.addColorStop(1, '#010207');
+      ctx.fillStyle = backdrop;
+      ctx.fillRect(car.x - viewRadius, car.y - viewRadius, viewRadius * 2, viewRadius * 2);
+
+      ctx.save();
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 17]);
+      for (const [distance, baseAlpha, phase] of ABYSS_DEPTH_BANDS) {
+        const pulse = playerSettings.lowEffects ? 1 : 0.86 + Math.sin(now * 0.00035 + phase) * 0.14;
+        ctx.strokeStyle = `rgba(72, 126, 196, ${baseAlpha * pulse})`;
+        ctx.strokeRect(
+          -distance,
+          -distance,
+          mazeWidth + distance * 2,
+          mazeHeight + distance * 2
+        );
+      }
+      ctx.setLineDash([]);
+
+      ctx.shadowColor = 'rgba(58, 112, 190, 0.5)';
+      ctx.shadowBlur = playerSettings.lowEffects ? 7 : 20;
+      ctx.strokeStyle = 'rgba(72, 132, 212, 0.18)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(0, 0, mazeWidth, mazeHeight);
+      ctx.restore();
+
+      if (playerSettings.lowEffects) return;
+
+      const spacing = 190;
+      const minCellX = Math.floor((car.x - viewRadius) / spacing);
+      const maxCellX = Math.ceil((car.x + viewRadius) / spacing);
+      const minCellY = Math.floor((car.y - viewRadius) / spacing);
+      const maxCellY = Math.ceil((car.y + viewRadius) / spacing);
+      const driftTime = now * 0.003;
+
+      ctx.save();
+      for (let cellY = minCellY; cellY <= maxCellY; cellY++) {
+        for (let cellX = minCellX; cellX <= maxCellX; cellX++) {
+          const seed = Math.sin(cellX * 127.1 + cellY * 311.7) * 43758.5453;
+          const random = seed - Math.floor(seed);
+          if (random < 0.91) continue;
+
+          const seedY = Math.sin(cellX * 269.5 + cellY * 183.3) * 24634.6345;
+          const randomY = seedY - Math.floor(seedY);
+          const x = (cellX + random) * spacing;
+          const y = (cellY + randomY) * spacing + (driftTime + randomY * spacing) % spacing;
+          if (x >= 0 && x <= mazeWidth && y >= 0 && y <= mazeHeight) continue;
+
+          const alpha = 0.055 + random * 0.075;
+          ctx.fillStyle = `rgba(151, 190, 235, ${alpha})`;
+          ctx.fillRect(x, y, 1.2, 1.2 + randomY * 2);
+        }
+      }
+      ctx.restore();
+    }
+
     function renderWorld(staticChunk = null) {
       if (!staticChunk) ctx.clearRect(0, 0, canvas.width, canvas.height);
       const screenCenterX = canvas.width / 2;
@@ -3507,6 +3579,8 @@
         ctx.rotate(-car.angle);
         ctx.translate(-car.x, -car.y);
       }
+
+      if (!staticChunk) drawAbyssBackdrop();
 
       const halfW = (canvas.width / 2) + (TILE_SIZE * 4);
       const halfH = (canvas.height / 2) + (TILE_SIZE * 4);
