@@ -1242,7 +1242,7 @@
     }
 
     function queueVerifiedRaceAction(action, runId = verifiedRaceRunId) {
-      if (!runId) return;
+      if (!runId) return Promise.resolve();
       verifiedRaceSyncQueue = verifiedRaceSyncQueue.then(async () => {
         const result = await invokeScoreVerification({ action, run_id: runId });
         if (!result.authenticated) throw new Error('Your sign-in session ended during the race.');
@@ -1250,6 +1250,7 @@
         if (verifiedRaceRunId === runId) verifiedRaceInvalid = true;
         console.error(`Verified race ${action} synchronization failed:`, error);
       });
+      return verifiedRaceSyncQueue;
     }
 
     function recordVerifiedRaceTracePoint(force = false) {
@@ -3119,12 +3120,12 @@
       animFrameId = requestAnimationFrame(gameLoop);
     }
 
-    function togglePause() {
+    async function togglePause() {
       if (!gameActive) return;
-      isPaused = !isPaused;
       const pauseModal = document.getElementById('modal-pause');
       
-      if (isPaused) {
+      if (!isPaused) {
+        isPaused = true;
         pauseStartedAt = performance.now();
         queueVerifiedRaceAction('pause');
         if (animFrameId) cancelAnimationFrame(animFrameId);
@@ -3134,9 +3135,11 @@
         renderTuningUI('pause-tuning-controls');
         pauseModal.classList.remove('hidden');
       } else {
+        await queueVerifiedRaceAction('resume');
+        if (!gameActive || !isPaused) return;
+        isPaused = false;
         applyCarModelStats();
         pausedTimeTotal += (performance.now() - pauseStartedAt);
-        queueVerifiedRaceAction('resume');
         lastFrameTime = performance.now();
         AudioEngine.startBGM(activeGameMode === 'dark');
         pauseModal.classList.add('hidden');
