@@ -3511,7 +3511,7 @@
         cancel.textContent = 'Stay in Race';
       } else {
         title.textContent = 'Exit Turbo Maze Racer?';
-        message.textContent = 'Press Back again or choose Exit to close the game.';
+        message.textContent = 'Choose Exit to leave the game, or press Back to stay here.';
         approve.textContent = 'Exit Game';
         cancel.textContent = 'Stay';
       }
@@ -3579,7 +3579,8 @@
 
     function handleBackRequest(source = 'native') {
       if (activeBackConfirmation === 'exit') {
-        return confirmBackAction(source);
+        hideBackConfirmation();
+        return false;
       }
       if (activeBackConfirmation === 'exit-unavailable') {
         hideBackConfirmation();
