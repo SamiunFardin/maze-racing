@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Turbo Maze Racer</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -54,12 +54,38 @@
     body, html {
       margin: 0;
       padding: 0;
-      width: 100vw;
-      height: 100vh;
       overflow: hidden;
       background-color: var(--bg-void);
       color: var(--text-primary);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    html {
+      width: 100%;
+      height: 100%;
+    }
+    body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+    }
+    #game-hud {
+      top: 0;
+      padding-left: calc(1rem + env(safe-area-inset-left, 0px));
+      padding-right: calc(1rem + env(safe-area-inset-right, 0px));
+      padding-top: calc(0.5rem + env(safe-area-inset-top, 0px));
+    }
+    .floating-control {
+      margin-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    #ctrl-joystick-throttle-wrapper,
+    #ctrl-wheel-wrapper,
+    #ctrl-buttons-wrapper {
+      margin-left: env(safe-area-inset-left, 0px);
+    }
+    #ctrl-joystick-steer-wrapper,
+    #ctrl-brake-wrapper,
+    #ctrl-gas-wrapper {
+      margin-right: env(safe-area-inset-right, 0px);
     }
     .font-mono, #hud-timer, #hud-best-val, #victory-final-time {
       font-variant-numeric: tabular-nums;
@@ -494,7 +520,7 @@
     }
   </style>
 </head>
-<body class="bg-[#070c14] text-[#f1f6fc] flex flex-col h-screen w-screen overflow-hidden">
+<body class="bg-[#070c14] text-[#f1f6fc] flex flex-col w-full overflow-hidden">
 
   <!-- [UI OVERLAY] INITIAL LOADING SCREEN -->
   <div id="modal-loading-screen" class="fixed inset-0 z-[100] bg-[#070c14] flex flex-col items-center justify-center p-6 space-y-6 transition-opacity duration-700">
@@ -2316,6 +2342,17 @@
       steerRight: false
     };
 
+    function cancelActiveInputs() {
+      for (const key of Object.keys(inputs)) {
+        inputs[key] = typeof inputs[key] === 'boolean' ? false : 0;
+      }
+      window.dispatchEvent(new Event('gameinputcancel'));
+      document.querySelectorAll('.pedal.active').forEach(elem => elem.classList.remove('active'));
+      document.getElementById('joystick-throttle-thumb').style.transform = 'translate(0px, 0px)';
+      document.getElementById('joystick-steer-thumb').style.transform = 'translate(0px, 0px)';
+      document.getElementById('steering-wheel').style.transform = 'rotate(0deg)';
+    }
+
     /* --------------------------------------------------------------------------
        SECTION 5: GAME ENGINE LOOP & RUNTIME STATE
        -------------------------------------------------------------------------- */
@@ -2335,6 +2372,10 @@
 
     const canvas = document.getElementById('gameCanvas');
     let ctx = canvas.getContext('2d');
+    let canvasWidth = 0;
+    let canvasHeight = 0;
+    let canvasPixelRatio = 1;
+    let canvasResizeObserver = null;
     const fullMapCanvas = document.getElementById('fullMapCanvas');
     const fullMapCtx = fullMapCanvas.getContext('2d');
     const hudTimerElement = document.getElementById('hud-timer');
@@ -2481,10 +2522,17 @@
       wallBrickPattern = createWallBrickPattern();
       applyCarModelStats();
       resizeCanvas();
-      window.addEventListener('resize', () => {
+      const handleViewportResize = () => {
         resizeCanvas();
         resizeMenuBgCanvas();
-      });
+      };
+      window.addEventListener('resize', handleViewportResize);
+      window.addEventListener('orientationchange', handleViewportResize);
+      window.visualViewport?.addEventListener('resize', handleViewportResize);
+      if (window.ResizeObserver) {
+        canvasResizeObserver = new ResizeObserver(handleViewportResize);
+        canvasResizeObserver.observe(document.getElementById('canvas-container'));
+      }
       setupControls();
       setupJoystickControls();
       setupDraggableControlCustomizer();
@@ -2536,8 +2584,21 @@
 
     function resizeCanvas() {
       const container = document.getElementById('canvas-container');
-      canvas.width = container.clientWidth;
-      canvas.height = container.clientHeight;
+      const width = Math.max(1, container.clientWidth);
+      const height = Math.max(1, container.clientHeight);
+      const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.5 : 2);
+      const pixelWidth = Math.round(width * pixelRatio);
+      const pixelHeight = Math.round(height * pixelRatio);
+
+      canvasWidth = width;
+      canvasHeight = height;
+      if (canvas.width === pixelWidth && canvas.height === pixelHeight && canvasPixelRatio === pixelRatio) return;
+
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+      canvasPixelRatio = pixelRatio;
+      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     }
 
     /* --------------------------------------------------------------------------
@@ -2714,6 +2775,13 @@
         base.addEventListener('touchcancel', onEnd);
         
         let mouseActive = false;
+        window.addEventListener('gameinputcancel', () => {
+          activeTouchId = null;
+          mouseActive = false;
+          thumb.style.transform = 'translate(0px, 0px)';
+          if (axisKey === 'throttle') inputs.throttleVal = 0;
+          else inputs.steerVal = 0;
+        });
         base.addEventListener('mousedown', (e) => {
           if (isEditingControls || isPaused) return;
           e.preventDefault();
@@ -2776,6 +2844,11 @@
         elem.addEventListener('touchstart', start, { passive: false });
         elem.addEventListener('touchend', end);
         elem.addEventListener('touchcancel', end);
+        window.addEventListener('gameinputcancel', () => {
+          touchId = null;
+          inputs[key] = false;
+          elem.classList.remove('active');
+        });
 
         elem.addEventListener('mousedown', (e) => {
           if (isEditingControls || isPaused) return;
@@ -2817,6 +2890,12 @@
         elem.addEventListener('touchstart', start, { passive: false });
         elem.addEventListener('touchend', end);
         elem.addEventListener('touchcancel', end);
+        window.addEventListener('gameinputcancel', () => {
+          touchId = null;
+          if (dir === 'left') inputs.steerLeft = false;
+          else inputs.steerRight = false;
+          elem.classList.remove('active');
+        });
 
         elem.addEventListener('mousedown', (e) => {
           if (isEditingControls || isPaused) return;
@@ -2894,6 +2973,13 @@
       window.addEventListener('touchcancel', onWheelEnd);
 
       let mouseWheelActive = false;
+      window.addEventListener('gameinputcancel', () => {
+        wheelTouchId = null;
+        mouseWheelActive = false;
+        currentRotation = 0;
+        wheelElem.style.transform = 'rotate(0deg)';
+        inputs.steerAngle = 0;
+      });
       wheelContainer.addEventListener('mousedown', (e) => {
         if (isEditingControls || isPaused) return;
         e.preventDefault();
@@ -2962,7 +3048,7 @@
 
         const mapSize = 105;
         const padding = 12;
-        const minX = canvas.width - mapSize - padding;
+        const minX = canvasWidth - mapSize - padding;
         const hudElem = document.getElementById('game-hud');
         const minY = (hudElem ? hudElem.offsetHeight : 55) + 10;
         const maxX = minX + mapSize;
@@ -3220,9 +3306,12 @@
       animFrameId = requestAnimationFrame(gameLoop);
     }
 
+    window.addEventListener('blur', cancelActiveInputs);
+    window.addEventListener('pagehide', cancelActiveInputs);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && gameActive && !isPaused) {
-        togglePause();
+      if (document.hidden) {
+        cancelActiveInputs();
+        if (gameActive && !isPaused) togglePause();
       }
       syncMenuBgAnimation();
       syncGaragePreviewAnimation();
@@ -3510,8 +3599,8 @@
       const mazeHeight = currentMaze.rows * TILE_SIZE;
       const cosAngle = Math.cos(car.angle);
       const sinAngle = Math.sin(car.angle);
-      const viewHalfWidth = Math.abs(cosAngle) * canvas.width / 2 + Math.abs(sinAngle) * canvas.height / 2;
-      const viewHalfHeight = Math.abs(sinAngle) * canvas.width / 2 + Math.abs(cosAngle) * canvas.height / 2;
+      const viewHalfWidth = Math.abs(cosAngle) * canvasWidth / 2 + Math.abs(sinAngle) * canvasHeight / 2;
+      const viewHalfHeight = Math.abs(sinAngle) * canvasWidth / 2 + Math.abs(cosAngle) * canvasHeight / 2;
       const viewLeft = car.x - viewHalfWidth;
       const viewRight = car.x + viewHalfWidth;
       const viewTop = car.y - viewHalfHeight;
@@ -3709,10 +3798,10 @@
           const y = baseY + Math.sin(driftTime * 0.18 + random * Math.PI * 2) * 12;
           if (x >= 0 && x <= mazeWidth && y >= 0 && y <= mazeHeight) continue;
 
-          const screenX = canvas.width / 2 + cosAngle * (x - car.x) + sinAngle * (y - car.y);
-          const screenY = canvas.height / 2 - sinAngle * (x - car.x) + cosAngle * (y - car.y);
-          if (screenX < -16 || screenX > canvas.width + 16 ||
-              screenY < -32 || screenY > canvas.height + 32) continue;
+          const screenX = canvasWidth / 2 + cosAngle * (x - car.x) + sinAngle * (y - car.y);
+          const screenY = canvasHeight / 2 - sinAngle * (x - car.x) + cosAngle * (y - car.y);
+          if (screenX < -16 || screenX > canvasWidth + 16 ||
+              screenY < -32 || screenY > canvasHeight + 32) continue;
 
           const twinkle = 0.72 + Math.sin(now * 0.001 + randomY * Math.PI * 2) * 0.28;
           const alpha = (0.11 + random * 0.12) * twinkle;
@@ -3735,9 +3824,9 @@
     }
 
     function renderWorld(staticChunk = null) {
-      if (!staticChunk) ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const screenCenterX = canvas.width / 2;
-      const screenCenterY = canvas.height / 2;
+      if (!staticChunk) ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+      const screenCenterX = canvasWidth / 2;
+      const screenCenterY = canvasHeight / 2;
 
       if (!staticChunk) {
         ctx.save();
@@ -3748,8 +3837,8 @@
 
       if (!staticChunk) drawAbyssBackdrop();
 
-      const halfW = (canvas.width / 2) + (TILE_SIZE * 4);
-      const halfH = (canvas.height / 2) + (TILE_SIZE * 4);
+      const halfW = (canvasWidth / 2) + (TILE_SIZE * 4);
+      const halfH = (canvasHeight / 2) + (TILE_SIZE * 4);
 
       const minCol = staticChunk ? staticChunk.minCol : Math.max(0, Math.floor((car.x - halfW) / TILE_SIZE));
       const maxCol = staticChunk ? staticChunk.maxCol : Math.min(currentMaze.cols - 1, Math.ceil((car.x + halfW) / TILE_SIZE));
@@ -4183,7 +4272,7 @@
 
       // Subtle Screen Edge Vignette
       if (!playerSettings.lowEffects) {
-        const vigRadius = Math.max(canvas.width, canvas.height) * 0.72;
+        const vigRadius = Math.max(canvasWidth, canvasHeight) * 0.72;
         const vignette = ctx.createRadialGradient(
           screenCenterX, screenCenterY, vigRadius * 0.46,
           screenCenterX, screenCenterY, vigRadius
@@ -4191,7 +4280,7 @@
         vignette.addColorStop(0, 'rgba(7, 12, 20, 0)');
         vignette.addColorStop(1, activeGameMode === 'dark' ? 'rgba(4, 8, 15, 0.56)' : 'rgba(7, 12, 20, 0.32)');
         ctx.fillStyle = vignette;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
       }
 
       if (gameActive && !isPaused && activeGameMode !== 'dark') {
@@ -4508,7 +4597,7 @@
     function renderMiniMap() {
       const mapSize = 105;
       const padding = 12;
-      const x = canvas.width - mapSize - padding;
+      const x = canvasWidth - mapSize - padding;
       const hudElem = document.getElementById('game-hud');
       const y = (hudElem ? hudElem.offsetHeight : 55) + 10;
 
