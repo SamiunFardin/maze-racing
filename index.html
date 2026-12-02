@@ -793,6 +793,23 @@
             Main Menu
           </button>
         </div>
+        <p id="pause-recovery-status" class="hidden text-[11px] text-[#fca5a5]" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-back-confirm" class="fixed inset-0 z-[110] bg-[#070c14]/90 backdrop-blur-md hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="back-confirm-title" aria-describedby="back-confirm-message">
+    <div class="max-w-sm w-full pit-panel rounded-2xl p-5 text-center space-y-4">
+      <div class="w-11 h-11 mx-auto rounded-full bg-[#f5b000]/15 border border-[#ffca28]/50 flex items-center justify-center text-[#ffca28]">
+        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+      </div>
+      <div class="space-y-1">
+        <h2 id="back-confirm-title" class="text-lg font-black text-[#f1f6fc]">Leave?</h2>
+        <p id="back-confirm-message" class="text-xs leading-relaxed text-[#9bb3d1]"></p>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="back-confirm-cancel" class="py-2.5 pit-btn-secondary font-bold rounded-xl text-sm">Stay</button>
+        <button id="back-confirm-approve" class="py-2.5 pit-btn-primary font-bold rounded-xl text-sm">Confirm</button>
       </div>
     </div>
   </div>
@@ -1240,6 +1257,7 @@
     let verifiedRaceSyncQueue = Promise.resolve();
     const VERIFIED_TRACE_INTERVAL_MS = 100;
     const VERIFIED_TRACE_MAX_POINTS = 25000;
+    const PAUSED_RACE_SNAPSHOT_KEY = 'tm_paused_race_v1';
 
     async function getScoreVerificationErrorMessage(error) {
       if (error?.context instanceof Response) {
@@ -1317,7 +1335,169 @@
       verifiedRaceTrace = [];
       verifiedRaceInvalid = false;
       verifiedRaceFailureReason = '';
+      clearPausedRaceSnapshot();
       if (runId) queueVerifiedRaceAction('abandon', runId);
+    }
+
+    function clearPausedRaceSnapshot() {
+      localStorage.removeItem(PAUSED_RACE_SNAPSHOT_KEY);
+    }
+
+    function savePausedRaceSnapshot() {
+      if (!gameActive || !isPaused || !currentMaze) return false;
+      const now = performance.now();
+      const pausedDuration = isPaused ? now - pauseStartedAt : 0;
+      const snapshot = {
+        version: 1,
+        savedAt: Date.now(),
+        mode: currentMaze.mode,
+        levelNum: currentMaze.levelNum,
+        elapsedMs: Math.max(0, Math.round(now - startTime - pausedTimeTotal - pausedDuration)),
+        car: {
+          x: car.x,
+          y: car.y,
+          angle: car.angle,
+          speed: car.speed
+        },
+        verified: {
+          runId: verifiedRaceRunId,
+          trace: verifiedRaceTrace,
+          invalid: verifiedRaceInvalid,
+          failureReason: verifiedRaceFailureReason
+        }
+      };
+
+      try {
+        localStorage.setItem(PAUSED_RACE_SNAPSHOT_KEY, JSON.stringify(snapshot));
+        return true;
+      } catch (error) {
+        console.error('Could not save the paused race for recovery:', error);
+        const status = document.getElementById('pause-recovery-status');
+        status.textContent = 'This paused race could not be saved on this device.';
+        status.classList.remove('hidden');
+        return false;
+      }
+    }
+
+    function restorePausedRaceSnapshot() {
+      const rawSnapshot = localStorage.getItem(PAUSED_RACE_SNAPSHOT_KEY);
+      if (!rawSnapshot) return false;
+
+      let snapshot;
+      try {
+        snapshot = JSON.parse(rawSnapshot);
+      } catch (error) {
+        console.error('Saved paused race data is unreadable:', error);
+        clearPausedRaceSnapshot();
+        return false;
+      }
+
+      const validMode = snapshot?.mode === 'standard' || snapshot?.mode === 'dark';
+      const levelLimit = snapshot?.mode === 'dark' ? 1010 : 10100;
+      const validLevel = Number.isSafeInteger(snapshot?.levelNum)
+        && snapshot.levelNum >= 1 && snapshot.levelNum <= levelLimit;
+      const validElapsed = Number.isFinite(snapshot?.elapsedMs)
+        && snapshot.elapsedMs >= 0 && snapshot.elapsedMs < 3600000;
+      const validCar = snapshot?.car
+        && Number.isFinite(snapshot.car.x)
+        && Number.isFinite(snapshot.car.y)
+        && Number.isFinite(snapshot.car.angle)
+        && Number.isFinite(snapshot.car.speed);
+      const validTrace = snapshot?.verified
+        && Array.isArray(snapshot.verified.trace)
+        && snapshot.verified.trace.length <= VERIFIED_TRACE_MAX_POINTS
+        && snapshot.verified.trace.every((point, index, trace) =>
+          Number.isFinite(point?.x) && Number.isFinite(point?.y) &&
+          Number.isFinite(point?.t_ms) && point.t_ms >= 0 &&
+          point.t_ms <= snapshot.elapsedMs + 1000 &&
+          (index === 0 || point.t_ms >= trace[index - 1].t_ms)
+        );
+      const validRunId = snapshot?.verified?.runId === null
+        || (typeof snapshot?.verified?.runId === 'string' && snapshot.verified.runId.length <= 100);
+
+      if (snapshot?.version !== 1 || !validMode || !validLevel || !validElapsed ||
+          !validCar || !validTrace || !validRunId) {
+        console.warn('Saved paused race data failed validation and was discarded.');
+        clearPausedRaceSnapshot();
+        return false;
+      }
+
+      const mazeConfig = getMazeConfig(snapshot.levelNum, snapshot.mode);
+      currentMaze = getOrGenerateMaze(mazeConfig);
+      activeGameMode = currentMaze.mode;
+      applyCarModelStats();
+      const mazePixelWidth = currentMaze.cols * TILE_SIZE;
+      const mazePixelHeight = currentMaze.rows * TILE_SIZE;
+      if (snapshot.car.x < 0 || snapshot.car.x > mazePixelWidth ||
+          snapshot.car.y < 0 || snapshot.car.y > mazePixelHeight ||
+          Math.abs(snapshot.car.angle) > 1000000) {
+        console.warn('Saved paused race position is outside the maze and was discarded.');
+        clearPausedRaceSnapshot();
+        currentMaze = null;
+        return false;
+      }
+
+      car.x = snapshot.car.x;
+      car.y = snapshot.car.y;
+      car.angle = snapshot.car.angle;
+      car.speed = Math.max(-car.maxSpeed, Math.min(car.maxSpeed, snapshot.car.speed));
+      car.isColliding = false;
+      carTrailPath = [{ x: car.x, y: car.y }];
+      exhaustParticles = [];
+      verifiedRaceRunId = snapshot.verified.runId;
+      verifiedRaceTrace = snapshot.verified.trace;
+      verifiedRaceInvalid = snapshot.verified.invalid === true;
+      verifiedRaceFailureReason = typeof snapshot.verified.failureReason === 'string'
+        ? snapshot.verified.failureReason
+        : '';
+      verifiedRaceSyncQueue = Promise.resolve();
+      startTime = performance.now() - snapshot.elapsedMs;
+      pausedTimeTotal = 0;
+      pauseStartedAt = performance.now();
+      lastFrameTime = pauseStartedAt;
+      elapsedTime = snapshot.elapsedMs;
+      lastHudTimerText = '';
+      gameActive = true;
+      isPaused = true;
+
+      document.getElementById('modal-menu').classList.add('hidden');
+      document.getElementById('modal-pause').classList.remove('hidden');
+      document.getElementById('modal-countdown').classList.add('hidden');
+      document.getElementById('hud-level-title').innerText = currentMaze.name;
+      document.getElementById('hud-timer').innerText = formatTime(elapsedTime);
+      const localPB = localStorage.getItem(`tm_pb_${currentMaze.id}`);
+      document.getElementById('hud-best-val').innerText = localPB
+        ? formatTime(parseFloat(localPB))
+        : '--:--.---';
+      document.getElementById('btn-full-map').classList.toggle('hidden', activeGameMode === 'dark');
+      if (activeGameMode !== 'dark') cacheMinimapBackground();
+      AudioEngine.stopBGM();
+      AudioEngine.stopEngineSound();
+      renderWorld();
+
+      const recoveryStatus = document.getElementById('pause-recovery-status');
+      if (verifiedRaceRunId) {
+        recoveryStatus.textContent = 'Checking the saved leaderboard session…';
+        recoveryStatus.classList.remove('hidden');
+        queueVerifiedRaceAction('pause', verifiedRaceRunId).then(() => {
+          if (!gameActive || !isPaused) return;
+          if (verifiedRaceInvalid) {
+            recoveryStatus.textContent = `This race can continue, but its leaderboard result cannot be verified: ${verifiedRaceFailureReason}`;
+            recoveryStatus.classList.remove('hidden');
+          } else {
+            recoveryStatus.textContent = '';
+            recoveryStatus.classList.add('hidden');
+          }
+          savePausedRaceSnapshot();
+        });
+      } else {
+        recoveryStatus.textContent = verifiedRaceInvalid
+          ? `This race can continue, but its leaderboard result cannot be verified: ${verifiedRaceFailureReason}`
+          : '';
+        recoveryStatus.classList.toggle('hidden', !verifiedRaceInvalid);
+      }
+      syncMenuBgAnimation();
+      return true;
     }
 
     async function submitGlobalScore() {
@@ -2365,6 +2545,12 @@
     let elapsedTime = 0;
     let animFrameId = null;
     let lastFrameTime = 0;
+    let raceCountdownIntervalId = null;
+    let raceCountdownToken = 0;
+    let activeBackConfirmation = null;
+    let browserHistoryLengthBeforeTrap = 1;
+    let browserHistoryExitPending = false;
+    let backNavigationInitialized = false;
 
     let mapZoomScale = 1.0;
     let mapPanX = 0;
@@ -2544,6 +2730,8 @@
       setupFullMapInteractions();
       updateControlUI();
       initMenuBgMazeAnimation();
+      restorePausedRaceSnapshot();
+      setupBackNavigation();
       runInitialLoadingScreen();
     });
 
@@ -3146,6 +3334,7 @@
       }
 
       abandonVerifiedRace();
+      const countdownToken = ++raceCountdownToken;
       currentMaze = getOrGenerateMaze(mazeConfig);
       activeGameMode = currentMaze.mode || 'standard';
       if (mazeRenderCacheId !== currentMaze.id) {
@@ -3190,9 +3379,12 @@
 
       const verifiedRacePreparationPromise = (async () => {
         await verifiedRaceSyncQueue;
+        if (countdownToken !== raceCountdownToken) return;
         try {
           await startVerifiedRace(currentMaze.id);
+          if (countdownToken !== raceCountdownToken) abandonVerifiedRace();
         } catch (error) {
+          if (countdownToken !== raceCountdownToken) return;
           verifiedRaceRunId = null;
           verifiedRaceTrace = [];
           verifiedRaceInvalid = true;
@@ -3205,7 +3397,7 @@
       countdownNum.innerText = count;
       AudioEngine.playBeep(false);
 
-      const countInterval = setInterval(() => {
+      raceCountdownIntervalId = setInterval(() => {
         count--;
         if (count > 0) {
           countdownNum.innerText = count;
@@ -3213,23 +3405,44 @@
         } else if (count === 0) {
           countdownNum.innerText = "GO!";
           AudioEngine.playBeep(true);
-          clearInterval(countInterval);
+          clearInterval(raceCountdownIntervalId);
+          raceCountdownIntervalId = null;
           (async () => {
             try {
               await verifiedRacePreparationPromise;
+              if (countdownToken !== raceCountdownToken) return;
               if (verifiedRaceRunId) await queueVerifiedRaceAction('resume');
             } catch (error) {
+              if (countdownToken !== raceCountdownToken) return;
               verifiedRaceInvalid = true;
               verifiedRaceFailureReason = await getScoreVerificationErrorMessage(error);
               console.error('Could not activate the verified race session:', error);
             }
+            if (countdownToken !== raceCountdownToken) return;
             countdownModal.classList.add('hidden');
             beginActiveGameLoop();
           })();
         } else {
-          clearInterval(countInterval);
+          clearInterval(raceCountdownIntervalId);
+          raceCountdownIntervalId = null;
         }
       }, 1000);
+    }
+
+    function cancelRaceCountdown() {
+      if (raceCountdownIntervalId === null &&
+          document.getElementById('modal-countdown').classList.contains('hidden')) return false;
+      raceCountdownToken++;
+      if (raceCountdownIntervalId !== null) {
+        clearInterval(raceCountdownIntervalId);
+        raceCountdownIntervalId = null;
+      }
+      document.getElementById('modal-countdown').classList.add('hidden');
+      AudioEngine.stopBGM();
+      AudioEngine.stopEngineSound();
+      abandonVerifiedRace();
+      if (pendingStartMazeConfig) openPreRaceModal(pendingStartMazeConfig);
+      return true;
     }
 
     function beginActiveGameLoop() {
@@ -3256,18 +3469,24 @@
       const pauseModal = document.getElementById('modal-pause');
       
       if (!isPaused) {
+        cancelActiveInputs();
         isPaused = true;
         pauseStartedAt = performance.now();
-        queueVerifiedRaceAction('pause');
+        const pauseSync = queueVerifiedRaceAction('pause');
         if (animFrameId) cancelAnimationFrame(animFrameId);
         animFrameId = null;
         AudioEngine.stopBGM();
         AudioEngine.stopEngineSound();
         renderTuningUI('pause-tuning-controls');
         pauseModal.classList.remove('hidden');
+        savePausedRaceSnapshot();
+        await pauseSync;
+        savePausedRaceSnapshot();
       } else {
         await queueVerifiedRaceAction('resume');
         if (!gameActive || !isPaused) return;
+        clearPausedRaceSnapshot();
+        document.getElementById('pause-recovery-status').classList.add('hidden');
         isPaused = false;
         applyCarModelStats();
         pausedTimeTotal += (performance.now() - pauseStartedAt);
@@ -3277,6 +3496,235 @@
         if (animFrameId) cancelAnimationFrame(animFrameId);
         animFrameId = requestAnimationFrame(gameLoop);
       }
+    }
+
+    function showBackConfirmation(kind) {
+      activeBackConfirmation = kind;
+      const title = document.getElementById('back-confirm-title');
+      const message = document.getElementById('back-confirm-message');
+      const approve = document.getElementById('back-confirm-approve');
+      const cancel = document.getElementById('back-confirm-cancel');
+      if (kind === 'abandon-race') {
+        title.textContent = 'Leave this race?';
+        message.textContent = 'Your current run will be abandoned and you will return to the main menu.';
+        approve.textContent = 'Leave Race';
+        cancel.textContent = 'Stay in Race';
+      } else {
+        title.textContent = 'Exit Turbo Maze Racer?';
+        message.textContent = 'Press Back again or choose Exit to close the game.';
+        approve.textContent = 'Exit Game';
+        cancel.textContent = 'Stay';
+      }
+      document.getElementById('modal-back-confirm').classList.remove('hidden');
+      approve.focus();
+    }
+
+    function hideBackConfirmation() {
+      activeBackConfirmation = null;
+      document.getElementById('modal-back-confirm').classList.add('hidden');
+    }
+
+    function leaveRaceForMainMenu() {
+      cancelRaceCountdown();
+      abandonVerifiedRace();
+      gameActive = false;
+      isPaused = false;
+      pendingStartMazeConfig = null;
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+      AudioEngine.stopBGM();
+      AudioEngine.stopEngineSound();
+      document.querySelectorAll('[id^="modal-"]').forEach(modal => {
+        if (modal.id !== 'modal-loading-screen') modal.classList.add('hidden');
+      });
+      document.getElementById('modal-menu').classList.remove('hidden');
+      syncMenuBgAnimation();
+    }
+
+    function getTopmostBackDismissibleModal() {
+      const ignoredIds = new Set([
+        'modal-menu',
+        'modal-loading-screen',
+        'modal-countdown',
+        'modal-pause',
+        'modal-back-confirm'
+      ]);
+      return Array.from(document.querySelectorAll('[id^="modal-"]'))
+        .map((modal, index) => ({
+          modal,
+          index,
+          zIndex: Number.parseInt(getComputedStyle(modal).zIndex, 10) || 0
+        }))
+        .filter(({ modal }) =>
+          !ignoredIds.has(modal.id) &&
+          !modal.classList.contains('hidden') &&
+          getComputedStyle(modal).display !== 'none'
+        )
+        .sort((a, b) => b.zIndex - a.zIndex || b.index - a.index)[0]?.modal || null;
+    }
+
+    function dismissTopmostBackModal(modal) {
+      if (modal.id === 'modal-full-map') {
+        document.getElementById('btn-close-full-map').click();
+        return;
+      }
+      if (modal.id === 'modal-pre-race-tuning') {
+        document.getElementById('btn-close-pre-race').click();
+        return;
+      }
+      const closeButton = modal.querySelector('.btn-close-modal');
+      if (closeButton) closeButton.click();
+      else modal.classList.add('hidden');
+    }
+
+    function handleBackRequest(source = 'native') {
+      if (activeBackConfirmation === 'exit') {
+        return confirmBackAction(source);
+      }
+      if (activeBackConfirmation === 'exit-unavailable') {
+        hideBackConfirmation();
+        return false;
+      }
+      if (activeBackConfirmation === 'abandon-race') {
+        hideBackConfirmation();
+        return false;
+      }
+
+      if (isEditingControls) {
+        toggleEditLayoutMode(false);
+        return false;
+      }
+      if (!document.getElementById('modal-countdown').classList.contains('hidden')) {
+        cancelRaceCountdown();
+        return false;
+      }
+
+      const topmostModal = getTopmostBackDismissibleModal();
+      if (topmostModal) {
+        dismissTopmostBackModal(topmostModal);
+        return false;
+      }
+
+      if (!document.getElementById('modal-pause').classList.contains('hidden') && isPaused) {
+        showBackConfirmation('abandon-race');
+        return false;
+      }
+      if (gameActive && !isPaused) {
+        togglePause();
+        return false;
+      }
+      if (!document.getElementById('modal-menu').classList.contains('hidden')) {
+        showBackConfirmation('exit');
+        return false;
+      }
+      if (gameActive && isPaused) {
+        showBackConfirmation('abandon-race');
+        return false;
+      }
+      document.getElementById('modal-menu').classList.remove('hidden');
+      syncMenuBgAnimation();
+      return false;
+    }
+
+    function confirmBackAction(source = 'button') {
+      if (activeBackConfirmation === 'abandon-race') {
+        hideBackConfirmation();
+        leaveRaceForMainMenu();
+        return false;
+      }
+      if (activeBackConfirmation === 'exit') {
+        return requestGameExit(source);
+      }
+      hideBackConfirmation();
+      return false;
+    }
+
+    function showExitUnavailableMessage(message) {
+      activeBackConfirmation = 'exit-unavailable';
+      document.getElementById('back-confirm-title').textContent = 'Close the game';
+      document.getElementById('back-confirm-message').textContent = message;
+      document.getElementById('back-confirm-cancel').textContent = 'Stay';
+      document.getElementById('back-confirm-approve').textContent = 'Done';
+    }
+
+    function requestGameExit(source = 'button') {
+      const nativeBridge = window.TurboMazeNative;
+      const capacitor = window.Capacitor;
+      const appPlugin = capacitor?.Plugins?.App;
+      const platform = capacitor?.getPlatform?.();
+
+      try {
+        if (typeof nativeBridge?.exitApp === 'function') {
+          const exitResult = nativeBridge.exitApp();
+          hideBackConfirmation();
+          exitResult?.catch?.(error => {
+            console.error('Native game exit request failed:', error);
+            showExitUnavailableMessage('The app could not close itself. Use your device’s app controls to leave the game.');
+          });
+          return true;
+        }
+        if (platform === 'android' && typeof appPlugin?.exitApp === 'function') {
+          const exitResult = appPlugin.exitApp();
+          hideBackConfirmation();
+          exitResult?.catch?.(error => {
+            console.error('Native game exit request failed:', error);
+            showExitUnavailableMessage('The app could not close itself. Use your device’s app controls to leave the game.');
+          });
+          return true;
+        }
+      } catch (error) {
+        console.error('Native game exit request failed:', error);
+        showExitUnavailableMessage('The app could not close itself. Use your device’s app controls to leave the game.');
+        return false;
+      }
+
+      if (platform === 'ios') {
+        showExitUnavailableMessage('iPhone apps do not close themselves. Use the Home gesture or app switcher to leave the game.');
+        return false;
+      }
+
+      if (source === 'browser-popstate' && browserHistoryLengthBeforeTrap > 1) {
+        hideBackConfirmation();
+        browserHistoryExitPending = true;
+        window.history.go(-2);
+        return true;
+      }
+      if (source !== 'browser-popstate' && browserHistoryLengthBeforeTrap > 1) {
+        hideBackConfirmation();
+        browserHistoryExitPending = true;
+        window.history.go(-2);
+        return true;
+      }
+
+      showExitUnavailableMessage('This browser does not allow a page to close itself. Close the tab or use your device’s app controls.');
+      return false;
+    }
+
+    function setupBackNavigation() {
+      if (backNavigationInitialized) return;
+      backNavigationInitialized = true;
+      window.turboMazeHandleBack = () => handleBackRequest('native');
+      window.addEventListener('turbo-maze-back', window.turboMazeHandleBack);
+
+      const appPlugin = window.Capacitor?.Plugins?.App;
+      if (typeof appPlugin?.addListener === 'function') {
+        const listenerRegistration = appPlugin.addListener('backButton', () => handleBackRequest('native'));
+        listenerRegistration?.catch?.(error => {
+          console.error('Could not register the native Back-button handler:', error);
+        });
+      }
+
+      if (window.TurboMazeNative || typeof appPlugin?.addListener === 'function') return;
+      browserHistoryLengthBeforeTrap = window.history.length;
+      window.history.pushState({ turboMazeBackTrap: true }, '', window.location.href);
+      window.addEventListener('popstate', () => {
+        if (browserHistoryExitPending) {
+          browserHistoryExitPending = false;
+          return;
+        }
+        window.history.pushState({ turboMazeBackTrap: true }, '', window.location.href);
+        handleBackRequest('browser-popstate');
+      });
     }
 
     /* --------------------------------------------------------------------------
@@ -3307,11 +3755,18 @@
     }
 
     window.addEventListener('blur', cancelActiveInputs);
-    window.addEventListener('pagehide', cancelActiveInputs);
+    window.addEventListener('pagehide', () => {
+      cancelActiveInputs();
+      if (gameActive && !isPaused) togglePause();
+      else if (gameActive && isPaused) savePausedRaceSnapshot();
+      else cancelRaceCountdown();
+    });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         cancelActiveInputs();
         if (gameActive && !isPaused) togglePause();
+        else if (gameActive && isPaused) savePausedRaceSnapshot();
+        else cancelRaceCountdown();
       }
       syncMenuBgAnimation();
       syncGaragePreviewAnimation();
@@ -4748,6 +5203,7 @@
 
     function triggerVictory() {
       recordVerifiedRaceTracePoint(true);
+      clearPausedRaceSnapshot();
       gameActive = false;
       isPaused = false;
       AudioEngine.stopBGM();
@@ -5077,6 +5533,13 @@
         AudioEngine.stopBGM();
         AudioEngine.stopEngineSound();
         document.getElementById('modal-menu').classList.remove('hidden');
+      });
+
+      bindAction('back-confirm-cancel', () => {
+        hideBackConfirmation();
+      });
+      bindAction('back-confirm-approve', () => {
+        confirmBackAction('button');
       });
 
       bindAction('btn-pause-game', () => togglePause());
