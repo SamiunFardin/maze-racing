@@ -867,6 +867,14 @@
         </button>
       </div>
 
+      <div class="pit-card rounded-xl p-3 flex items-center justify-between gap-3 text-left">
+        <div>
+          <div class="text-[9px] uppercase tracking-wider text-[#9bb3d1] font-black">Your Global Trophies</div>
+          <div id="menu-trophy-rank" class="text-[10px] text-[#9bb3d1] mt-0.5">Loading trophy total...</div>
+        </div>
+        <div id="menu-trophy-total" class="font-black text-[#ffca28] text-lg shrink-0">--</div>
+      </div>
+
       <div class="space-y-2.5">
         <button id="menu-btn-play" class="w-full py-3.5 pit-btn-primary font-bold rounded-xl flex items-center justify-center space-x-2 text-base transition transform active:scale-95">
           <i class="fa-solid fa-flag-checkered"></i>
@@ -881,6 +889,11 @@
         <button id="menu-btn-leaderboard" class="w-full py-3 pit-btn-secondary font-bold rounded-xl flex items-center justify-center space-x-2 transition">
           <i class="fa-solid fa-trophy text-[#ffca28]"></i>
           <span>Global Leaderboard</span>
+        </button>
+
+        <button id="menu-btn-trophy-leaderboard" class="w-full py-3 pit-btn-secondary font-bold rounded-xl flex items-center justify-center space-x-2 transition">
+          <i class="fa-solid fa-award text-[#ffca28]"></i>
+          <span>Trophy Leaderboard</span>
         </button>
 
         <button id="menu-btn-settings" class="w-full py-3 pit-btn-secondary font-bold rounded-xl flex items-center justify-center space-x-2 transition">
@@ -1162,6 +1175,27 @@
     </div>
   </div>
 
+  <!-- GLOBAL TROPHY LEADERBOARD MODAL -->
+  <div id="modal-trophy-leaderboard" class="fixed inset-0 z-50 bg-[#070c14]/76 backdrop-blur-[3px] hidden flex items-center justify-center p-4">
+    <div class="max-w-md w-full pit-panel rounded-2xl p-5 space-y-4 max-h-[85vh] flex flex-col">
+      <div class="flex justify-between items-center border-b border-[#1e4b85]/45 pb-2">
+        <h2 class="text-lg font-bold text-[#f1f6fc] flex items-center gap-2">
+          <i class="fa-solid fa-award text-[#ffca28]"></i> Trophy Leaderboard
+        </h2>
+        <button class="btn-close-modal text-[#9bb3d1] hover:text-[#f1f6fc] p-1" aria-label="Close trophy leaderboard">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <p class="text-[10px] text-[#9bb3d1]">Combined trophies from Standard and Night Drive. Totals change as level rankings change.</p>
+      <div id="trophy-player-summary" aria-live="polite"></div>
+      <div class="flex justify-between items-center text-[10px] uppercase tracking-wider text-[#9bb3d1] font-bold">
+        <span>Top Trophy Drivers</span>
+        <span id="trophy-score-count"></span>
+      </div>
+      <div id="trophy-leaderboard-list" class="space-y-2 overflow-y-auto custom-scroll flex-1 pr-1 min-h-0" style="touch-action: pan-y !important;"></div>
+    </div>
+  </div>
+
   <!-- PLAYER ACCOUNT MODAL -->
   <div id="modal-account" class="fixed inset-0 z-50 bg-[#070c14]/76 backdrop-blur-[3px] hidden flex items-center justify-center p-4">
     <div class="max-w-md w-full pit-panel rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto custom-scroll">
@@ -1179,6 +1213,11 @@
           <div class="text-[10px] uppercase text-[#9bb3d1] font-bold">Signed in as</div>
           <div id="account-current-username" class="font-bold text-[#ffca28] text-lg"></div>
           <div id="account-current-email" class="text-[10px] text-[#9bb3d1]"></div>
+        </div>
+        <div class="pit-card rounded-xl p-3 text-center">
+          <div class="text-[10px] uppercase tracking-wider text-[#9bb3d1] font-bold">Global Trophies</div>
+          <div id="account-trophy-total" class="font-black text-[#ffca28] text-xl">--</div>
+          <div id="account-trophy-rank" class="text-[10px] text-[#9bb3d1]">Loading trophy total...</div>
         </div>
         <button id="account-sign-out-button" class="w-full py-2.5 pit-btn-secondary font-bold rounded-xl text-sm">Sign Out</button>
       </div>
@@ -1249,6 +1288,9 @@
     let currentPlayerProfile = null;
     let accountAuthMode = 'sign-in';
     let accountSyncRequestId = 0;
+    let currentPlayerTrophyRequestId = 0;
+    let currentPlayerTrophySummary = { status: 'loading', total: 0, rank: null };
+    let trophyLeaderboardRequestId = 0;
 
     let verifiedRaceRunId = null;
     let verifiedRaceTrace = [];
@@ -1541,6 +1583,7 @@
       }
       if (!profile) throw new Error('Your player profile could not be loaded.');
 
+      await refreshCurrentPlayerTrophySummary();
       return {
         authenticated: true,
         verified: true,
@@ -1610,10 +1653,137 @@
       };
     }
 
+    async function fetchGlobalTrophyScores() {
+      if (!supabaseClient) throw new Error('Supabase client is unavailable.');
+
+      const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+      if (sessionError) throw sessionError;
+
+      const [totalsResult, playerResult] = await Promise.all([
+        supabaseClient
+          .from('account_trophy_totals')
+          .select('total_trophies,player_profiles(username)')
+          .order('total_trophies', { ascending: false })
+          .order('player_id', { ascending: true })
+          .limit(100),
+        sessionData.session
+          ? supabaseClient
+            .from('account_trophy_totals')
+            .select('total_trophies')
+            .eq('player_id', sessionData.session.user.id)
+            .maybeSingle()
+          : Promise.resolve({ data: null, error: null })
+      ]);
+
+      if (totalsResult.error) throw totalsResult.error;
+      if (!Array.isArray(totalsResult.data)) throw new Error('Trophy leaderboard response was not a list.');
+      if (playerResult.error) throw playerResult.error;
+
+      const playerTrophies = playerResult.data?.total_trophies || 0;
+      let playerRank = null;
+      if (playerTrophies > 0) {
+        const { count, error } = await supabaseClient
+          .from('account_trophy_totals')
+          .select('player_id', { count: 'exact', head: true })
+          .gt('total_trophies', playerTrophies);
+        if (error) throw error;
+        playerRank = (count || 0) + 1;
+      }
+
+      return {
+        records: totalsResult.data.map(row => {
+          const profile = Array.isArray(row.player_profiles)
+            ? row.player_profiles[0]
+            : row.player_profiles;
+          return {
+            driver: profile?.username || 'Driver',
+            totalTrophies: row.total_trophies
+          };
+        }),
+        playerTrophies,
+        playerRank,
+        isSignedIn: Boolean(sessionData.session)
+      };
+    }
+
     function setAccountMessage(message, type = 'info') {
       const messageEl = document.getElementById('account-auth-message');
       messageEl.textContent = message;
       messageEl.className = `text-[11px] ${type === 'error' ? 'text-[#ff8a80]' : 'text-[#9bb3d1]'}`;
+    }
+
+    function renderCurrentPlayerTrophySummary() {
+      const menuTotal = document.getElementById('menu-trophy-total');
+      const menuRank = document.getElementById('menu-trophy-rank');
+      const accountTotal = document.getElementById('account-trophy-total');
+      const accountRank = document.getElementById('account-trophy-rank');
+      const signedIn = Boolean(currentAuthSession?.user);
+      const { status, total, rank } = currentPlayerTrophySummary;
+
+      let totalText = '--';
+      let rankText = 'Loading trophy total...';
+      if (!signedIn) {
+        totalText = '0';
+        rankText = 'Sign in to earn global trophies.';
+      } else if (status === 'error') {
+        rankText = 'Trophy total unavailable.';
+      } else if (status === 'ready') {
+        totalText = total.toLocaleString();
+        rankText = rank
+          ? `Global position #${rank.toLocaleString()}`
+          : 'Unranked · 0 trophies';
+      }
+
+      menuTotal.textContent = totalText;
+      menuRank.textContent = rankText;
+      accountTotal.textContent = totalText;
+      accountRank.textContent = rankText;
+    }
+
+    async function refreshCurrentPlayerTrophySummary() {
+      const requestId = ++currentPlayerTrophyRequestId;
+      const playerId = currentAuthSession?.user?.id;
+      if (!playerId) {
+        currentPlayerTrophySummary = { status: 'ready', total: 0, rank: null };
+        renderCurrentPlayerTrophySummary();
+        return;
+      }
+      if (!supabaseClient) {
+        currentPlayerTrophySummary = { status: 'error', total: 0, rank: null };
+        renderCurrentPlayerTrophySummary();
+        return;
+      }
+
+      currentPlayerTrophySummary = { ...currentPlayerTrophySummary, status: 'loading' };
+      renderCurrentPlayerTrophySummary();
+      try {
+        const { data, error } = await supabaseClient
+          .from('account_trophy_totals')
+          .select('total_trophies')
+          .eq('player_id', playerId)
+          .maybeSingle();
+        if (error) throw error;
+
+        const total = data?.total_trophies || 0;
+        let rank = null;
+        if (total > 0) {
+          const { count, error: rankError } = await supabaseClient
+            .from('account_trophy_totals')
+            .select('player_id', { count: 'exact', head: true })
+            .gt('total_trophies', total);
+          if (rankError) throw rankError;
+          rank = (count || 0) + 1;
+        }
+
+        if (requestId !== currentPlayerTrophyRequestId ||
+            currentAuthSession?.user?.id !== playerId) return;
+        currentPlayerTrophySummary = { status: 'ready', total, rank };
+      } catch (error) {
+        if (requestId !== currentPlayerTrophyRequestId) return;
+        console.error('Global trophy summary load failed:', error);
+        currentPlayerTrophySummary = { status: 'error', total: 0, rank: null };
+      }
+      renderCurrentPlayerTrophySummary();
     }
 
     function updateAccountUI() {
@@ -1637,6 +1807,7 @@
         document.getElementById('account-current-username').textContent = currentPlayerProfile.username;
         document.getElementById('account-current-email').textContent = currentAuthSession.user.email || '';
       }
+      renderCurrentPlayerTrophySummary();
     }
 
     function setAccountAuthMode(mode) {
@@ -1671,6 +1842,7 @@
         updateAccountUI();
       }
       document.getElementById('modal-account').classList.remove('hidden');
+      refreshCurrentPlayerTrophySummary();
       if (!supabaseClient) {
         setAccountMessage('Account services are unavailable right now. You can continue playing as a guest.', 'error');
       }
@@ -1699,13 +1871,22 @@
       const requestId = ++accountSyncRequestId;
       currentAuthSession = session;
       currentPlayerProfile = null;
+      currentPlayerTrophySummary = {
+        status: session ? 'loading' : 'ready',
+        total: 0,
+        rank: null
+      };
       updateAccountUI();
 
-      if (!session) return;
+      if (!session) {
+        await refreshCurrentPlayerTrophySummary();
+        return;
+      }
       const profile = await loadPlayerProfile(session);
       if (requestId !== accountSyncRequestId) return;
       currentPlayerProfile = profile;
       updateAccountUI();
+      await refreshCurrentPlayerTrophySummary();
     }
 
     async function initializePlayerAuth() {
@@ -3556,6 +3737,7 @@
         if (modal.id !== 'modal-loading-screen') modal.classList.add('hidden');
       });
       document.getElementById('modal-menu').classList.remove('hidden');
+      refreshCurrentPlayerTrophySummary();
       syncMenuBgAnimation();
     }
 
@@ -3641,6 +3823,7 @@
         return false;
       }
       document.getElementById('modal-menu').classList.remove('hidden');
+      refreshCurrentPlayerTrophySummary();
       syncMenuBgAnimation();
       return false;
     }
@@ -3786,10 +3969,23 @@
         if (gameActive && !isPaused) togglePause();
         else if (gameActive && isPaused) savePausedRaceSnapshot();
         else cancelRaceCountdown();
+      } else if (!document.getElementById('modal-menu').classList.contains('hidden')) {
+        refreshCurrentPlayerTrophySummary();
       }
       syncMenuBgAnimation();
       syncGaragePreviewAnimation();
     });
+    window.addEventListener('focus', () => {
+      if (!document.getElementById('modal-menu').classList.contains('hidden')) {
+        refreshCurrentPlayerTrophySummary();
+      }
+    });
+    window.setInterval(() => {
+      if (!document.hidden &&
+          !document.getElementById('modal-menu').classList.contains('hidden')) {
+        refreshCurrentPlayerTrophySummary();
+      }
+    }, 60000);
 
     function updatePhysics(dt) {
       const timeScale = dt * 60;
@@ -5545,6 +5741,11 @@
         document.getElementById('modal-leaderboard').classList.remove('hidden');
       });
 
+      bindAction('menu-btn-trophy-leaderboard', () => {
+        document.getElementById('modal-trophy-leaderboard').classList.remove('hidden');
+        renderTrophyLeaderboard();
+      });
+
       bindAction('btn-back-menu', () => {
         abandonVerifiedRace();
         gameActive = false;
@@ -5552,6 +5753,7 @@
         AudioEngine.stopBGM();
         AudioEngine.stopEngineSound();
         document.getElementById('modal-menu').classList.remove('hidden');
+        refreshCurrentPlayerTrophySummary();
       });
 
       bindAction('back-confirm-cancel', () => {
@@ -5575,6 +5777,7 @@
         AudioEngine.stopBGM();
         AudioEngine.stopEngineSound();
         document.getElementById('modal-menu').classList.remove('hidden');
+        refreshCurrentPlayerTrophySummary();
       });
 
       bindAction('btn-open-settings', () => {
@@ -5688,6 +5891,7 @@
         AudioEngine.stopBGM();
         AudioEngine.stopEngineSound();
         document.getElementById('modal-menu').classList.remove('hidden');
+        refreshCurrentPlayerTrophySummary();
       });
 
       bindAction('victory-btn-restart', () => startCountdownAndRace(currentMaze));
@@ -5702,6 +5906,7 @@
         } else {
           document.getElementById('modal-victory').classList.add('hidden');
           document.getElementById('modal-menu').classList.remove('hidden');
+          refreshCurrentPlayerTrophySummary();
         }
       });
 
@@ -6043,6 +6248,82 @@
         </div>`;
       }).join('');
       list.innerHTML += recordsHtml;
+    }
+
+    async function renderTrophyLeaderboard() {
+      const summary = document.getElementById('trophy-player-summary');
+      const scoreCount = document.getElementById('trophy-score-count');
+      const list = document.getElementById('trophy-leaderboard-list');
+      const requestId = ++trophyLeaderboardRequestId;
+      summary.innerHTML = '<div class="pit-card rounded-xl p-3 text-center text-[11px] text-[#9bb3d1]">Loading your global trophies...</div>';
+      scoreCount.textContent = '';
+      list.innerHTML = '<div class="text-center text-[#9bb3d1] py-6 text-xs">Loading trophy standings...</div>';
+
+      try {
+        const leaderboard = await fetchGlobalTrophyScores();
+        if (requestId !== trophyLeaderboardRequestId) return;
+        const { records, playerTrophies, playerRank, isSignedIn } = leaderboard;
+        if (isSignedIn) {
+          currentPlayerTrophySummary = {
+            status: 'ready',
+            total: playerTrophies,
+            rank: playerRank
+          };
+          renderCurrentPlayerTrophySummary();
+        }
+
+        if (!isSignedIn) {
+          summary.innerHTML = '<div class="pit-card rounded-xl p-3 text-center text-[11px] text-[#9bb3d1]">Sign in to earn and view global trophies.</div>';
+        } else if (playerTrophies === 0) {
+          summary.innerHTML = '<div class="pit-card rounded-xl p-3 text-center text-[11px] text-[#9bb3d1]">You have 0 trophies and are currently unranked. Reach the top 100 on a level to earn trophies.</div>';
+        } else {
+          summary.innerHTML = `
+            <div class="rounded-xl border border-[#ffca28]/55 bg-[#ffca28]/10 p-3 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-[9px] uppercase tracking-wider text-[#ffca28] font-black">Your Global Trophy Position</div>
+                <div class="text-[10px] text-[#9bb3d1]">Rank #${playerRank.toLocaleString()}</div>
+              </div>
+              <div class="font-black text-[#ffca28] text-lg">${playerTrophies.toLocaleString()} trophies</div>
+            </div>`;
+        }
+
+        scoreCount.textContent = `${records.length} ${records.length === 1 ? 'player' : 'players'}`;
+        if (records.length === 0) {
+          list.innerHTML = '<div class="text-center text-[#9bb3d1] py-6 text-xs">No players have earned global trophies yet.</div>';
+          return;
+        }
+
+        let previousTotal = null;
+        let currentRank = 0;
+        list.innerHTML = records.map((item, index) => {
+          if (index === 0 || item.totalTrophies !== previousTotal) currentRank = index + 1;
+          previousTotal = item.totalTrophies;
+          const isCurrentPlayer = currentPlayerProfile?.username?.toLowerCase() === item.driver.toLowerCase();
+          const rankColor = currentRank === 1
+            ? 'text-[#ffca28]'
+            : currentRank === 2
+              ? 'text-[#68a9f7]'
+              : 'text-[#9bb3d1]';
+          return `
+            <div class="p-2.5 rounded-xl flex justify-between items-center ${isCurrentPlayer ? 'border border-[#ffca28]/70 bg-[#ffca28]/10 shadow-md' : 'pit-card'}">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="font-bold ${rankColor} text-xs">#${currentRank}</span>
+                <div class="font-bold text-[#f1f6fc] text-xs truncate">${escapeHtml(item.driver)}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${isCurrentPlayer ? '<span class="text-[8px] uppercase tracking-wider text-[#ffca28] font-black">You</span>' : ''}
+                <span class="font-mono font-bold text-[#ffca28] text-xs">${item.totalTrophies.toLocaleString()}</span>
+                <i class="fa-solid fa-trophy text-[#ffca28] text-[10px]"></i>
+              </div>
+            </div>`;
+        }).join('');
+      } catch (error) {
+        if (requestId !== trophyLeaderboardRequestId) return;
+        console.error('Global trophy leaderboard load failed:', error);
+        summary.innerHTML = '<div class="pit-card rounded-xl p-3 text-center text-[11px] text-[#ff8a80]">Could not load your global trophy total.</div>';
+        scoreCount.textContent = '';
+        list.innerHTML = '<div class="text-center text-[#ff8a80] py-6 text-xs">Could not load the trophy leaderboard. Check your connection and try again.</div>';
+      }
     }
 
     function formatTime(ms) {
