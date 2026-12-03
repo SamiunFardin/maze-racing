@@ -514,6 +514,50 @@
       -webkit-overflow-scrolling: touch !important;
       overflow-y: auto !important;
     }
+    #modal-tutorial.tutorial-tour-active {
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    #modal-tutorial.tutorial-tour-active > div {
+      position: fixed;
+      top: calc(0.75rem + env(safe-area-inset-top, 0px));
+      left: 50%;
+      width: min(42rem, calc(100vw - 1.5rem));
+      max-width: 42rem;
+      max-height: min(42vh, 22rem);
+      padding: 0.85rem;
+      gap: 0.65rem;
+      transform: translateX(-50%);
+    }
+    #modal-tutorial.tutorial-tour-active #tutorial-content {
+      max-height: 20vh;
+    }
+    #modal-tutorial.tutorial-tour-victory-preview > div {
+      max-height: min(34vh, 18rem);
+    }
+    #modal-tutorial.tutorial-tour-active.tutorial-tour-in-practice {
+      pointer-events: none;
+    }
+    #modal-tutorial.tutorial-tour-active.tutorial-tour-in-practice > div {
+      top: calc(4.25rem + env(safe-area-inset-top, 0px));
+    }
+    #modal-tutorial.tutorial-tour-active.tutorial-tour-in-practice.tutorial-tour-practice-pause > div {
+      top: auto;
+      bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    }
+    #modal-tutorial.tutorial-tour-active.tutorial-tour-in-practice > div {
+      pointer-events: auto;
+    }
+    .tutorial-tour-highlight {
+      outline: 3px solid #ffca28 !important;
+      outline-offset: 3px;
+      box-shadow: 0 0 0 5px rgba(255, 202, 40, 0.24), 0 0 24px rgba(255, 202, 40, 0.55) !important;
+      animation: tutorial-highlight-pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes tutorial-highlight-pulse {
+      50% { outline-color: #fff3c4; }
+    }
 
     input[type=range] {
       accent-color: #f5b000;
@@ -843,9 +887,31 @@
     </div>
   </div>
 
+  <!-- SESSION-AWARE STARTUP CHOICE -->
+  <div id="modal-welcome" class="fixed inset-0 z-[90] bg-[#070c14]/92 backdrop-blur-md hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <div class="max-w-sm w-full pit-panel rounded-2xl p-5 text-center space-y-4">
+      <div>
+        <div class="text-[10px] uppercase tracking-[0.3em] text-[#68a9f7] font-black">Welcome to</div>
+        <h2 id="welcome-title" class="text-2xl font-black text-[#ffca28]">Turbo Maze Racer</h2>
+        <p id="welcome-message" class="text-xs text-[#9bb3d1] mt-2">Sign in to save verified scores and compete globally, or continue as a guest to play on this device.</p>
+      </div>
+      <div id="welcome-choice-actions" class="space-y-2">
+        <button id="welcome-sign-in" class="w-full py-3 pit-btn-primary font-bold rounded-xl text-sm">Sign In / Create Account</button>
+        <button id="welcome-continue-guest" class="w-full py-3 pit-btn-secondary font-bold rounded-xl text-sm">Continue as Guest</button>
+      </div>
+      <form id="welcome-guest-name-form" class="hidden space-y-3">
+        <label for="welcome-guest-name" class="block text-xs uppercase tracking-wider text-[#9bb3d1] font-bold">Choose your guest driver name</label>
+        <input id="welcome-guest-name" type="text" maxlength="14" autocomplete="nickname" required class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl px-4 py-3 text-[#f1f6fc] text-sm focus:outline-none focus:border-[#ffca28]">
+        <p class="text-[10px] text-[#9bb3d1]">Guest scores stay on this device and do not count toward global trophies.</p>
+        <button type="submit" class="w-full py-3 pit-btn-primary font-bold rounded-xl text-sm">Continue</button>
+        <button id="welcome-guest-back" type="button" class="w-full py-2 pit-btn-secondary font-bold rounded-xl text-xs">Back</button>
+      </form>
+    </div>
+  </div>
+
   <!-- MAIN MENU OVERLAY -->
   <div id="modal-menu" class="fixed inset-0 z-50 bg-[#070c14]/72 backdrop-blur-[3px] flex items-center justify-center p-4">
-    <div class="max-w-md w-full pit-panel rounded-2xl p-6 text-center space-y-4">
+    <div class="max-w-md w-full pit-panel rounded-2xl p-5 text-center space-y-4 max-h-[92vh] overflow-y-auto custom-scroll">
       <div>
         <div class="turbo-title-badge">
           <div class="text-[10px] font-extrabold uppercase tracking-[0.34em] text-[#68a9f7] mb-0.5">Apex Labyrinth Racing</div>
@@ -901,11 +967,47 @@
           <span>Settings</span>
         </button>
 
+        <button id="menu-btn-tutorial" class="w-full py-3 pit-btn-secondary font-bold rounded-xl flex items-center justify-center space-x-2 transition">
+          <i class="fa-solid fa-circle-question text-[#68a9f7]"></i>
+          <span>Help & Tutorial</span>
+        </button>
+
         <button id="menu-btn-account" class="w-full py-3 pit-btn-secondary font-bold rounded-xl flex items-center justify-center space-x-2 transition">
           <i class="fa-solid fa-user text-[#68a9f7]"></i>
           <span id="menu-account-label">Account: Guest</span>
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- FIRST-USE AND REPLAYABLE TUTORIAL -->
+  <div id="modal-tutorial" class="fixed inset-0 z-[120] bg-[#070c14]/90 backdrop-blur-md hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="tutorial-title" aria-describedby="tutorial-content">
+    <div id="tutorial-tour-card" class="max-w-lg w-full pit-panel rounded-2xl p-5 space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 border-b border-[#1e4b85]/45 pb-3">
+        <div>
+          <div id="tutorial-progress" class="text-[9px] uppercase tracking-wider text-[#68a9f7] font-black"></div>
+          <h2 id="tutorial-title" class="text-lg font-black text-[#ffca28] mt-1"></h2>
+        </div>
+        <button id="tutorial-skip-all" class="text-[10px] text-[#9bb3d1] underline shrink-0">Skip tutorial</button>
+      </div>
+      <div id="tutorial-content" class="text-sm leading-relaxed text-[#d6e4f5] overflow-y-auto custom-scroll pr-1 min-h-0"></div>
+      <div id="tutorial-practice-action" class="hidden">
+        <button id="tutorial-start-practice" class="w-full py-3 pit-btn-primary rounded-xl font-bold text-sm">
+          <i class="fa-solid fa-flag-checkered mr-1"></i> Start No-Score Practice Drive
+        </button>
+      </div>
+      <div class="grid grid-cols-3 gap-2 pt-2 border-t border-[#1e4b85]/45">
+        <button id="tutorial-previous" class="py-2.5 pit-btn-secondary rounded-xl font-bold text-xs">Back</button>
+        <button id="tutorial-skip-step" class="py-2.5 pit-btn-secondary rounded-xl font-bold text-xs">Skip Section</button>
+        <button id="tutorial-next" class="py-2.5 pit-btn-primary rounded-xl font-bold text-xs">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tutorial-practice-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-40 hidden pointer-events-none">
+    <div class="pit-panel rounded-xl px-3 py-2 flex items-center gap-3 shadow-xl pointer-events-auto">
+      <span class="text-[10px] font-bold text-[#ffca28]">PRACTICE DRIVE · NO SCORE OR REWARDS</span>
+      <button id="tutorial-exit-practice" class="pit-btn-secondary rounded-lg px-2.5 py-1 text-[10px] font-bold">Return to Tutorial</button>
     </div>
   </div>
 
@@ -1197,7 +1299,7 @@
   </div>
 
   <!-- PLAYER ACCOUNT MODAL -->
-  <div id="modal-account" class="fixed inset-0 z-50 bg-[#070c14]/76 backdrop-blur-[3px] hidden flex items-center justify-center p-4">
+  <div id="modal-account" class="fixed inset-0 z-[100] bg-[#070c14]/76 backdrop-blur-[3px] hidden flex items-center justify-center p-4">
     <div class="max-w-md w-full pit-panel rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto custom-scroll">
       <div class="flex justify-between items-center border-b border-[#1e4b85]/45 pb-2">
         <h2 class="text-lg font-bold text-[#f1f6fc] flex items-center gap-2">
@@ -1291,6 +1393,130 @@
     let currentPlayerTrophyRequestId = 0;
     let currentPlayerTrophySummary = { status: 'loading', total: 0, rank: null };
     let trophyLeaderboardRequestId = 0;
+    const TUTORIAL_COMPLETED_KEY = 'tm_tutorial_completed_v1';
+    const TUTORIAL_STEPS = [
+      {
+        title: 'Welcome — start at the main menu',
+        scene: 'menu',
+        targets: ['menu-tab-standard', 'menu-tab-dark', 'menu-trophy-total'],
+        content: `
+          <p>This is the home screen. Switch between <strong>Standard</strong> and <strong>Night Drive</strong>; your campaign progress and level records are separate. Signed-in players see their combined trophy total here.</p>
+          <p class="mt-2">The yellow outline shows the part we are explaining. Use Next to move through real game screens; nothing in this tour starts or changes a campaign race.</p>`
+      },
+      {
+        title: 'Choose what to do',
+        scene: 'menu',
+        targets: ['menu-btn-play', 'menu-btn-garage', 'menu-btn-settings'],
+        content: `
+          <p><strong>Campaign</strong> opens level selection. <strong>Garage</strong> changes your car. <strong>Settings</strong> changes controls, audio, and display options.</p>
+          <p class="mt-2">The leaderboard, trophy leaderboard, account, and this replayable Help & Tutorial are also available from the menu.</p>`
+      },
+      {
+        title: 'Browse campaigns and levels',
+        scene: 'levels',
+        targets: ['tier-tabs', 'level-block-select', 'levels-container'],
+        content: `
+          <p>This is the real level browser. Tabs show campaign tiers, the range selector jumps through large sets of levels, and each card shows whether a level is available or locked.</p>
+          <p class="mt-2">Complete the currently available level to unlock the next. Standard and Night Drive keep separate progress. We will preview the setup screen without launching a race.</p>`
+      },
+      {
+        title: 'Set up before a race',
+        scene: 'pre-race',
+        targets: ['pre-race-tuning-controls', 'btn-reset-tuning-pr', 'btn-start-race-now'],
+        content: `
+          <p>Before a race, review or adjust the car stats. Reset Stats returns the current setup to defaults. Start Race begins the countdown; this tour will not press it.</p>
+          <p class="mt-2">You can also tune your car in the Garage or while paused. Changes to performance settings are saved on this device.</p>`
+      },
+      {
+        title: 'Choose a car in the Garage',
+        scene: 'garage',
+        targets: ['garage-model-grid', 'garagePreviewCanvas'],
+        content: `
+          <p>The model cards select a car and the rotating preview shows your current appearance. Each model has its own stat ranges and defaults.</p>
+          <p class="mt-2">Paint and livery are cosmetic. You can change them without affecting performance.</p>`
+      },
+      {
+        title: 'Customize paint and livery',
+        scene: 'garage',
+        targets: ['garage-color-palette', 'garage-decal-options'],
+        content: `
+          <p>Choose a body color and decal design here. The preview updates to show the selected look. These choices do not change speed or handling.</p>`
+      },
+      {
+        title: 'Tune every car stat',
+        scene: 'garage',
+        targets: ['garage-tuning-controls'],
+        content: `
+          <ul class="list-disc pl-5 space-y-2">
+            <li><strong>Max Speed:</strong> the speed cap. Raise it for a higher possible top speed; lower it to cap speed sooner.</li>
+            <li><strong>Acceleration:</strong> how quickly the car builds speed toward its cap. Raise it for quicker starts and recovery; lower it for slower acceleration.</li>
+            <li><strong>Momentum Retention:</strong> how much speed remains when coasting. Raise it to lose speed more slowly after releasing throttle; lower it to slow sooner. It is not a tire-grip simulation.</li>
+            <li><strong>Turn Speed:</strong> how quickly the car rotates while moving. Raise it for sharper response; lower it for gentler turns that may be easier to control.</li>
+          </ul>
+          <p class="mt-3">Every model has its own tuning range. A higher number is not automatically best: high speed and sharp steering can be harder to manage in narrow passages.</p>`
+      },
+      {
+        title: 'Pick controls and accessibility',
+        scene: 'settings',
+        targets: ['opt-steer-joysticks', 'opt-steer-buttons', 'opt-steer-wheel', 'control-scale-range'],
+        content: `
+          <p>Choose dual joysticks, left/right buttons, or the touch wheel. The matching controls appear in the race. Control Size changes their scale.</p>
+          <p class="mt-2">On desktop, Left/Right Buttons also support keyboard driving. You can move touch controls to suit your hands.</p>`
+      },
+      {
+        title: 'Adjust audio and visual effects',
+        scene: 'settings',
+        targets: ['vol-master-range', 'vol-sfx-range', 'vol-bgm-range', 'low-effects-toggle'],
+        content: `
+          <p>Master Volume controls all audio; SFX and Background Music can be adjusted separately. Reduced visual effects lowers particles and menu animation to help slower devices.</p>`
+      },
+      {
+        title: 'Move controls and set a guest name',
+        scene: 'settings',
+        targets: ['btn-start-adjust-controls', 'input-player-name'],
+        content: `
+          <p>Use <strong>Drag & Customize Button Positions</strong> to reposition touch controls, then choose Done to save. Guests can set a local display name here; sign in from Account for global scores.</p>`
+      },
+      {
+        title: 'Read a level leaderboard',
+        scene: 'leaderboard',
+        targets: ['leaderboard-level-search', 'leaderboard-level-select', 'leaderboard-player-rank', 'leaderboard-list'],
+        content: `
+          <p>Search or choose a level to see the fastest verified times for that mode and level. Signed-in players can see their rank when available. Only server-verified runs appear globally; guest times stay on this device.</p>`
+      },
+      {
+        title: 'Understand the trophy leaderboard',
+        scene: 'trophy-leaderboard',
+        targets: ['trophy-player-summary', 'trophy-leaderboard-list'],
+        content: `
+          <p>Each verified level rank in the top 100 earns 101 minus the rank: first place gets 100 points, 100th gets 1, and outside the top 100 gets 0. Tied times share rank and points.</p>
+          <p class="mt-2">Standard and Night Drive points combine. Totals change when ranks change; only signed-in global scores count.</p>`
+      },
+      {
+        title: 'Account and global play',
+        scene: 'account',
+        targets: ['account-auth-panel', 'account-signed-in-panel'],
+        content: `
+          <p>Guests can play and keep local records on this device. Sign in or create an account to submit verified global scores and earn trophies. You can return to the game without signing in.</p>`
+      },
+      {
+        title: 'What happens after a campaign race',
+        scene: 'victory-preview',
+        targets: ['victory-final-time', 'victory-record-status', 'victory-global-score-status', 'victory-btn-home', 'victory-btn-restart', 'victory-btn-next'],
+        content: `
+          <p>This is a sample result screen. A real campaign finish shows your time and personal-record status, submits an eligible verified score, and lets you go Home, Retry, or continue to the next unlocked level.</p>
+          <p class="mt-2">This preview is only a demonstration; it saves no result and sends nothing to the leaderboard.</p>`
+      },
+      {
+        title: 'Practice the driving screen',
+        scene: 'menu',
+        targets: ['menu-btn-play'],
+        content: `
+          <p>Next, start a short guided practice. We will point out the timer, driving controls, full map, and pause panel on the real game screen.</p>
+          <p class="mt-2">Practice is isolated: it creates no campaign record, leaderboard submission, trophy, or level unlock.</p>`,
+        practice: true
+      }
+    ];
 
     let verifiedRaceRunId = null;
     let verifiedRaceTrace = [];
@@ -1360,7 +1586,7 @@
     }
 
     function recordVerifiedRaceTracePoint(force = false) {
-      if (!verifiedRaceRunId || !gameActive || isPaused) return;
+      if (tutorialPracticeActive || !verifiedRaceRunId || !gameActive || isPaused) return;
       const timeMs = Math.max(0, performance.now() - startTime - pausedTimeTotal);
       const lastPoint = verifiedRaceTrace[verifiedRaceTrace.length - 1];
       if (!force && lastPoint && timeMs - lastPoint.t_ms < VERIFIED_TRACE_INTERVAL_MS) return;
@@ -1387,7 +1613,7 @@
     }
 
     function savePausedRaceSnapshot() {
-      if (!gameActive || !isPaused || !currentMaze) return false;
+      if (tutorialPracticeActive || !gameActive || !isPaused || !currentMaze) return false;
       const now = performance.now();
       const pausedDuration = isPaused ? now - pauseStartedAt : 0;
       const snapshot = {
@@ -1740,6 +1966,420 @@
       accountRank.textContent = rankText;
     }
 
+    function getTutorialControlDescription() {
+      let touchInstructions = '';
+      let keyboardNote = '';
+      if (playerSettings.steeringMode === 'wheel') {
+        touchInstructions = '<p><strong>Touch wheel:</strong> turn the wheel on the left. Hold Gas on the lower right to accelerate; hold Brake beside it to slow down or reverse.</p>';
+        keyboardNote = 'On desktop, switch to Left/Right Buttons in Settings for full keyboard steering.';
+      } else if (playerSettings.steeringMode === 'buttons') {
+        touchInstructions = '<p><strong>Left/right buttons:</strong> hold the arrows on the left to steer. Hold Gas on the lower right to accelerate; hold Brake beside it to slow down or reverse.</p>';
+        keyboardNote = 'Keyboard: Arrow keys or W/A/S/D accelerate, brake/reverse, and steer.';
+      } else {
+        touchInstructions = '<p><strong>Dual joysticks:</strong> push the left stick up/down to accelerate/reverse and use the right stick left/right to steer.</p>';
+        keyboardNote = 'On desktop, switch to Left/Right Buttons in Settings for full keyboard steering.';
+      }
+
+      return `${touchInstructions}
+        <p class="mt-3"><strong>${keyboardNote}</strong> Controls can be moved and resized in Settings. Release input to coast; steering responds while the car is moving.</p>`;
+    }
+
+    const TUTORIAL_PRACTICE_STEPS = [
+      {
+        title: 'The race HUD',
+        scene: 'practice',
+        targets: ['hud-level-title', 'hud-timer', 'hud-best-time'],
+        content: `
+          <p>The level name and timer stay at the top while you drive. In practice the best-time field says <strong>PRACTICE</strong>; this run cannot change your campaign records.</p>`
+      },
+      {
+        title: 'Drive with your selected controls',
+        scene: 'practice',
+        targets: [],
+        content: ''
+      },
+      {
+        title: 'Read the full maze map',
+        scene: 'practice-map',
+        targets: ['full-map-canvas-wrapper', 'btn-zoom-in-map', 'btn-zoom-out-map'],
+        content: `
+          <p>This is the full route view. Drag to pan, use the zoom buttons (or pinch on touch screens), and close the map to return to the course. The minimap and blue trail help you track explored paths.</p>`
+      },
+      {
+        title: 'Pause and make a pit stop',
+        scene: 'practice-pause',
+        targets: ['pause-tuning-controls', 'pause-btn-resume', 'pause-btn-restart', 'pause-btn-menu'],
+        content: `
+          <p>Pause lets you resume, restart practice, or return to the tutorial. In a campaign race, the same screen also lets you tune the car; leaving a campaign race abandons that run.</p>`
+      },
+      {
+        title: 'Now try the course',
+        scene: 'practice',
+        targets: ['canvas-container', 'btn-pause-game'],
+        content: `
+          <p>Use your controls to reach the gold finish. Ease off before tight turns, watch the trail, and try the full map if you lose your bearings. When you are ready, choose <strong>Return to Guide</strong>.</p>`
+      }
+    ];
+
+    const TUTORIAL_SCENE_MODAL_IDS = [
+      'modal-menu',
+      'modal-garage',
+      'modal-levels',
+      'modal-pre-race-tuning',
+      'modal-settings',
+      'modal-leaderboard',
+      'modal-trophy-leaderboard',
+      'modal-account',
+      'modal-victory',
+      'modal-full-map',
+      'modal-pause'
+    ];
+
+    function clearTutorialHighlights() {
+      document.querySelectorAll('.tutorial-tour-highlight').forEach(element => {
+        element.classList.remove('tutorial-tour-highlight');
+      });
+    }
+
+    function highlightTutorialTargets(targetIds) {
+      clearTutorialHighlights();
+      let firstVisibleTarget = null;
+      for (const id of targetIds) {
+        const element = document.getElementById(id);
+        if (!element || element.classList.contains('hidden') ||
+            getComputedStyle(element).display === 'none') continue;
+        element.classList.add('tutorial-tour-highlight');
+        if (!firstVisibleTarget) firstVisibleTarget = element;
+      }
+      firstVisibleTarget?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+    }
+
+    function hideTutorialTourScreens() {
+      TUTORIAL_SCENE_MODAL_IDS.forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+    }
+
+    function openTutorialTourScene(scene) {
+      hideTutorialTourScreens();
+      if (scene === 'menu' || scene === 'practice') {
+        document.getElementById('modal-menu').classList.remove('hidden');
+        syncMenuBgAnimation();
+      } else if (scene === 'levels') {
+        renderTierTabs();
+        populateBlockSelector();
+        renderLevelSelector();
+        document.getElementById('modal-levels').classList.remove('hidden');
+      } else if (scene === 'pre-race') {
+        const maxUnlocked = Math.max(1, getMaxUnlockedLevel(activeGameMode));
+        const levelNum = Math.max(1, Math.min(selectedBlockStart, maxUnlocked));
+        openPreRaceModal(getMazeConfig(levelNum, activeGameMode));
+      } else if (scene === 'garage') {
+        renderGarageUI();
+        document.getElementById('modal-garage').classList.remove('hidden');
+      } else if (scene === 'settings') {
+        openSettingsModal();
+      } else if (scene === 'leaderboard') {
+        document.getElementById('leaderboard-level-search').value = '';
+        populateLeaderboardLevelOptions();
+        renderLeaderboardUI();
+        document.getElementById('modal-leaderboard').classList.remove('hidden');
+      } else if (scene === 'trophy-leaderboard') {
+        document.getElementById('modal-trophy-leaderboard').classList.remove('hidden');
+        renderTrophyLeaderboard();
+      } else if (scene === 'account') {
+        openAccountModal();
+      } else if (scene === 'victory-preview') {
+        document.getElementById('victory-level-name').textContent = 'Tutorial Preview · Level 1';
+        document.getElementById('victory-final-time').textContent = '00:42.150';
+        const recordStatus = document.getElementById('victory-record-status');
+        recordStatus.textContent = 'TUTORIAL PREVIEW — NOT A RECORD';
+        recordStatus.classList.remove('hidden');
+        document.getElementById('victory-global-score-status').textContent =
+          'Example only — no score is being submitted.';
+        document.getElementById('victory-btn-account').classList.add('hidden');
+        document.getElementById('modal-victory').classList.remove('hidden');
+      }
+    }
+
+    function renderTutorialStep() {
+      const step = TUTORIAL_STEPS[tutorialStepIndex];
+      if (!step) return;
+      openTutorialTourScene(step.scene);
+      document.getElementById('tutorial-progress').textContent =
+        `Guided tour · Step ${tutorialStepIndex + 1} of ${TUTORIAL_STEPS.length}`;
+      document.getElementById('tutorial-title').textContent = step.title;
+      const practiceNote = step.practice && tutorialPracticeCompleted
+        ? '<p class="mt-2 text-[#68a9f7] font-bold">Practice completed. You can run it again or continue the tour.</p>'
+        : '';
+      document.getElementById('tutorial-content').innerHTML = `${step.content}${practiceNote}`;
+      document.getElementById('tutorial-practice-action').classList.toggle('hidden', !step.practice);
+      document.getElementById('tutorial-previous').disabled = tutorialStepIndex === 0;
+      document.getElementById('tutorial-previous').classList.toggle('opacity-40', tutorialStepIndex === 0);
+      document.getElementById('tutorial-next').textContent =
+        tutorialStepIndex === TUTORIAL_STEPS.length - 1 ? 'Finish' : 'Next';
+      document.getElementById('tutorial-skip-step').classList.toggle(
+        'hidden',
+        tutorialStepIndex === TUTORIAL_STEPS.length - 1
+      );
+      const tutorialModal = document.getElementById('modal-tutorial');
+      tutorialModal.classList.toggle('tutorial-tour-victory-preview', step.scene === 'victory-preview');
+      tutorialModal.classList.remove('hidden');
+      highlightTutorialTargets(step.targets || []);
+    }
+
+    function renderTutorialPracticeStep() {
+      const step = TUTORIAL_PRACTICE_STEPS[tutorialPracticeGuideStepIndex];
+      if (!step) return;
+      if (tutorialPauseOpenedByTour && !isPaused) tutorialPauseOpenedByTour = false;
+      if (step.scene === 'practice-map') {
+        document.getElementById('modal-full-map').classList.add('hidden');
+        openFullMapModal();
+      } else {
+        document.getElementById('modal-full-map').classList.add('hidden');
+      }
+      if (step.scene === 'practice-pause' && !isPaused) {
+        tutorialPauseOpenedByTour = true;
+        togglePause();
+      } else if (step.scene !== 'practice-pause' && isPaused) {
+        tutorialPauseOpenedByTour = false;
+        togglePause();
+      }
+
+      const content = step.content || getTutorialControlDescription();
+      document.getElementById('tutorial-progress').textContent =
+        `Guided driving · Step ${tutorialPracticeGuideStepIndex + 1} of ${TUTORIAL_PRACTICE_STEPS.length}`;
+      document.getElementById('tutorial-title').textContent = step.title;
+      document.getElementById('tutorial-content').innerHTML = content;
+      document.getElementById('tutorial-practice-action').classList.add('hidden');
+      document.getElementById('tutorial-previous').disabled = tutorialPracticeGuideStepIndex === 0;
+      document.getElementById('tutorial-previous').classList.toggle(
+        'opacity-40',
+        tutorialPracticeGuideStepIndex === 0
+      );
+      document.getElementById('tutorial-next').textContent =
+        tutorialPracticeGuideStepIndex === TUTORIAL_PRACTICE_STEPS.length - 1
+          ? 'Return to Guide'
+          : 'Next';
+      document.getElementById('tutorial-skip-step').classList.add('hidden');
+      document.getElementById('tutorial-tour-card').scrollTop = 0;
+      const tutorialModal = document.getElementById('modal-tutorial');
+      tutorialModal.classList.remove('tutorial-tour-victory-preview');
+      tutorialModal.classList.toggle('tutorial-tour-practice-pause', step.scene === 'practice-pause');
+      tutorialModal.classList.add('tutorial-tour-in-practice');
+      tutorialModal.classList.remove('hidden');
+      tutorialModal.setAttribute('aria-modal', 'false');
+
+      const targetIds = step.targets.length
+        ? step.targets
+        : playerSettings.steeringMode === 'wheel'
+          ? ['ctrl-wheel-wrapper', 'ctrl-gas-wrapper', 'ctrl-brake-wrapper']
+          : playerSettings.steeringMode === 'buttons'
+            ? ['ctrl-buttons-wrapper', 'ctrl-gas-wrapper', 'ctrl-brake-wrapper']
+            : ['ctrl-joystick-throttle-wrapper', 'ctrl-joystick-steer-wrapper'];
+      highlightTutorialTargets(targetIds);
+    }
+
+    function startTutorial() {
+      if (tutorialPracticeActive) return;
+      tutorialGuidedMode = true;
+      tutorialPracticeGuideStepIndex = -1;
+      tutorialPreviousPendingStartMazeConfig = pendingStartMazeConfig;
+      tutorialStepIndex = 0;
+      const tutorialModal = document.getElementById('modal-tutorial');
+      tutorialModal.classList.add('tutorial-tour-active');
+      tutorialModal.classList.remove('tutorial-tour-victory-preview');
+      tutorialModal.setAttribute('aria-modal', 'true');
+      renderTutorialStep();
+    }
+
+    function finishTutorial() {
+      if (tutorialPracticeActive) endTutorialPractice(false);
+      localStorage.setItem(TUTORIAL_COMPLETED_KEY, 'true');
+      clearTutorialHighlights();
+      hideTutorialTourScreens();
+      pendingStartMazeConfig = tutorialPreviousPendingStartMazeConfig;
+      tutorialPreviousPendingStartMazeConfig = null;
+      tutorialGuidedMode = false;
+      tutorialPracticeGuideStepIndex = -1;
+      tutorialPauseOpenedByTour = false;
+      const tutorialModal = document.getElementById('modal-tutorial');
+      tutorialModal.classList.add('hidden');
+      tutorialModal.classList.remove(
+        'tutorial-tour-active',
+        'tutorial-tour-in-practice',
+        'tutorial-tour-victory-preview',
+        'tutorial-tour-practice-pause'
+      );
+      tutorialModal.setAttribute('aria-modal', 'true');
+      document.getElementById('modal-menu').classList.remove('hidden');
+      refreshCurrentPlayerTrophySummary();
+      syncMenuBgAnimation();
+    }
+
+    function nextTutorialStep() {
+      if (tutorialPracticeActive && tutorialGuidedMode) {
+        if (tutorialPracticeGuideStepIndex >= TUTORIAL_PRACTICE_STEPS.length - 1) {
+          endTutorialPractice(false);
+          return;
+        }
+        tutorialPracticeGuideStepIndex++;
+        renderTutorialPracticeStep();
+        return;
+      }
+      if (tutorialStepIndex >= TUTORIAL_STEPS.length - 1) {
+        finishTutorial();
+        return;
+      }
+      tutorialStepIndex++;
+      renderTutorialStep();
+    }
+
+    function previousTutorialStep() {
+      if (tutorialPracticeActive && tutorialGuidedMode) {
+        if (tutorialPracticeGuideStepIndex <= 0) return;
+        tutorialPracticeGuideStepIndex--;
+        renderTutorialPracticeStep();
+        return;
+      }
+      if (tutorialStepIndex <= 0) return;
+      tutorialStepIndex--;
+      renderTutorialStep();
+    }
+
+    function maybeStartFirstUseTutorial() {
+      if (!startupIdentityChosen || startupRestoredPausedRace || tutorialPracticeActive) return;
+      if (localStorage.getItem(TUTORIAL_COMPLETED_KEY) === 'true') {
+        document.getElementById('modal-menu').classList.remove('hidden');
+        syncMenuBgAnimation();
+        return;
+      }
+      startTutorial();
+    }
+
+    function completeStartupIdentityChoice() {
+      if (startupIdentityChosen) return;
+      startupIdentityChosen = true;
+      document.getElementById('modal-welcome').classList.add('hidden');
+      if (startupRestoredPausedRace) return;
+      document.getElementById('modal-menu').classList.remove('hidden');
+      maybeStartFirstUseTutorial();
+    }
+
+    function continueAsGuest() {
+      if (playerSettings.playerName.trim()) {
+        completeStartupIdentityChoice();
+        return;
+      }
+      document.getElementById('welcome-choice-actions').classList.add('hidden');
+      const nameForm = document.getElementById('welcome-guest-name-form');
+      nameForm.classList.remove('hidden');
+      const nameInput = document.getElementById('welcome-guest-name');
+      nameInput.value = playerSettings.playerName;
+      nameInput.focus();
+    }
+
+    function beginStartupExperience(authReady, restoredPausedRace) {
+      if (startupFlowStarted) return;
+      startupFlowStarted = true;
+      startupRestoredPausedRace = restoredPausedRace;
+      Promise.resolve(authReady).then(() => {
+        if (currentAuthSession?.user) {
+          if (startupIdentityChosen) return;
+          startupIdentityChosen = true;
+          if (restoredPausedRace) {
+            document.getElementById('modal-menu').classList.add('hidden');
+            return;
+          }
+          maybeStartFirstUseTutorial();
+          return;
+        }
+
+        document.getElementById('modal-welcome').classList.remove('hidden');
+        document.getElementById('welcome-choice-actions').classList.remove('hidden');
+        document.getElementById('welcome-guest-name-form').classList.add('hidden');
+      }).catch(error => {
+        console.error('Could not complete startup account checks:', error);
+        document.getElementById('modal-welcome').classList.remove('hidden');
+      });
+    }
+
+    function startTutorialPractice() {
+      if (gameActive || document.getElementById('modal-tutorial').classList.contains('hidden')) return;
+      document.getElementById('modal-tutorial').classList.add('hidden');
+      cancelActiveInputs();
+      tutorialPracticeActive = true;
+      tutorialPracticeCompleted = false;
+      tutorialPreviousGameMode = activeGameMode;
+      tutorialPreviousTierKey = selectedTierKey;
+      tutorialPreviousBlockStart = selectedBlockStart;
+      const mazeConfig = getMazeConfig(1, 'standard');
+      currentMaze = { ...getOrGenerateMaze(mazeConfig), name: 'Practice Drive' };
+      activeGameMode = 'standard';
+      if (mazeRenderCacheId !== currentMaze.id) {
+        mazeRenderCacheId = currentMaze.id;
+        mazeRenderChunks.clear();
+      }
+      applyCarModelStats();
+      carTrailPath = [];
+      exhaustParticles = [];
+      car.x = (currentMaze.start.x + 0.5) * TILE_SIZE;
+      car.y = (currentMaze.start.y + 0.5) * TILE_SIZE;
+      car.speed = 0;
+      car.angle = 0;
+      car.isColliding = false;
+      carTrailPath.push({ x: car.x, y: car.y });
+      elapsedTime = 0;
+      lastHudTimerText = '';
+      document.getElementById('hud-level-title').textContent = 'Practice Drive';
+      document.getElementById('hud-timer').textContent = formatTime(0);
+      document.getElementById('hud-best-val').textContent = 'PRACTICE';
+      document.getElementById('btn-full-map').classList.remove('hidden');
+      cacheMinimapBackground();
+      document.querySelectorAll('[id^="modal-"]').forEach(modal => {
+        if (modal.id !== 'modal-loading-screen') modal.classList.add('hidden');
+      });
+      document.getElementById('tutorial-practice-banner').classList.toggle('hidden', tutorialGuidedMode);
+      document.getElementById('pause-btn-menu').textContent = 'Return to Tutorial';
+      document.getElementById('pause-btn-restart').textContent = 'Restart Practice';
+      renderWorld();
+      beginActiveGameLoop();
+      if (tutorialGuidedMode) {
+        tutorialPracticeGuideStepIndex = 0;
+        renderTutorialPracticeStep();
+      }
+    }
+
+    function endTutorialPractice(completed = false) {
+      if (!tutorialPracticeActive) return;
+      tutorialPracticeActive = false;
+      tutorialPracticeCompleted = completed || tutorialPracticeCompleted;
+      gameActive = false;
+      isPaused = false;
+      cancelActiveInputs();
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+      AudioEngine.stopBGM();
+      AudioEngine.stopEngineSound();
+      document.getElementById('tutorial-practice-banner').classList.add('hidden');
+      document.getElementById('modal-pause').classList.add('hidden');
+      document.getElementById('modal-full-map').classList.add('hidden');
+      document.getElementById('pause-btn-menu').textContent = 'Main Menu';
+      document.getElementById('pause-btn-restart').textContent = 'Restart Level';
+      activeGameMode = tutorialPreviousGameMode;
+      setMenuGameMode(tutorialPreviousGameMode);
+      selectedTierKey = tutorialPreviousTierKey;
+      selectedBlockStart = tutorialPreviousBlockStart;
+      document.getElementById('btn-full-map').classList.toggle('hidden', activeGameMode === 'dark');
+      tutorialPracticeGuideStepIndex = -1;
+      tutorialPauseOpenedByTour = false;
+      const tutorialModal = document.getElementById('modal-tutorial');
+      tutorialModal.classList.remove('tutorial-tour-in-practice', 'tutorial-tour-practice-pause');
+      tutorialModal.setAttribute('aria-modal', 'true');
+      document.getElementById('modal-tutorial').classList.remove('hidden');
+      renderTutorialStep();
+    }
+
     async function refreshCurrentPlayerTrophySummary() {
       const requestId = ++currentPlayerTrophyRequestId;
       const playerId = currentAuthSession?.user?.id;
@@ -1871,6 +2511,9 @@
       const requestId = ++accountSyncRequestId;
       currentAuthSession = session;
       currentPlayerProfile = null;
+      if (startupFlowStarted && session && !startupIdentityChosen) {
+        completeStartupIdentityChoice();
+      }
       currentPlayerTrophySummary = {
         status: session ? 'loading' : 'ready',
         total: 0,
@@ -2634,10 +3277,30 @@
     ];
 
     const STAT_CONFIGS = [
-      { key: 'maxSpeed', label: 'Max Speed', dec: 1 },
-      { key: 'accel', label: 'Acceleration', dec: 3 },
-      { key: 'friction', label: 'Grip / Friction', dec: 3 },
-      { key: 'turnSpeed', label: 'Turn Speed', dec: 3 }
+      {
+        key: 'maxSpeed',
+        label: 'Max Speed',
+        dec: 1,
+        description: 'Sets the speed cap. Higher lets you reach a higher top speed; lower caps speed sooner.'
+      },
+      {
+        key: 'accel',
+        label: 'Acceleration',
+        dec: 3,
+        description: 'Controls how quickly speed builds toward the cap. Higher accelerates faster; lower takes longer.'
+      },
+      {
+        key: 'friction',
+        label: 'Momentum Retention',
+        dec: 3,
+        description: 'Controls coasting when you release the throttle. Higher preserves speed longer; lower slows down sooner.'
+      },
+      {
+        key: 'turnSpeed',
+        label: 'Turn Speed',
+        dec: 3,
+        description: 'Controls steering response while moving. Higher rotates faster; lower turns more gently.'
+      }
     ];
 
     function loadGarageConfig() {
@@ -2750,6 +3413,19 @@
     let browserHistoryLengthBeforeTrap = 1;
     let browserHistoryExitPending = false;
     let backNavigationInitialized = false;
+    let tutorialStepIndex = 0;
+    let tutorialGuidedMode = false;
+    let tutorialPracticeActive = false;
+    let tutorialPracticeCompleted = false;
+    let tutorialPracticeGuideStepIndex = -1;
+    let tutorialPauseOpenedByTour = false;
+    let tutorialPreviousGameMode = 'standard';
+    let tutorialPreviousTierKey = 't1';
+    let tutorialPreviousBlockStart = 1;
+    let tutorialPreviousPendingStartMazeConfig = null;
+    let startupFlowStarted = false;
+    let startupIdentityChosen = false;
+    let startupRestoredPausedRace = false;
 
     let mapZoomScale = 1.0;
     let mapPanX = 0;
@@ -2924,17 +3600,17 @@
       restoreSavedControlPositions();
       applyControlScale(playerSettings.controlScale);
       setupUIEventListeners();
-      initializePlayerAuth();
+      const authReady = initializePlayerAuth();
       setupGaragePreviewVisibility();
       setupFullMapInteractions();
       updateControlUI();
       initMenuBgMazeAnimation();
-      restorePausedRaceSnapshot();
+      const restoredPausedRace = restorePausedRaceSnapshot();
       setupBackNavigation();
-      runInitialLoadingScreen();
+      runInitialLoadingScreen(authReady, restoredPausedRace);
     });
 
-    function runInitialLoadingScreen() {
+    function runInitialLoadingScreen(authReady, restoredPausedRace) {
       const loadingScreen = document.getElementById('modal-loading-screen');
       const progressBar = document.getElementById('loading-progress-bar');
       const progressTrack = progressBar.parentElement;
@@ -2965,6 +3641,7 @@
         loadingScreen.style.opacity = '0';
         setTimeout(() => {
           loadingScreen.classList.add('hidden');
+          beginStartupExperience(authReady, restoredPausedRace);
         }, 700);
       }, remainingVisibleTime);
     }
@@ -3671,20 +4348,22 @@
         cancelActiveInputs();
         isPaused = true;
         pauseStartedAt = performance.now();
-        const pauseSync = queueVerifiedRaceAction('pause');
+        const pauseSync = tutorialPracticeActive
+          ? Promise.resolve()
+          : queueVerifiedRaceAction('pause');
         if (animFrameId) cancelAnimationFrame(animFrameId);
         animFrameId = null;
         AudioEngine.stopBGM();
         AudioEngine.stopEngineSound();
         renderTuningUI('pause-tuning-controls');
         pauseModal.classList.remove('hidden');
-        savePausedRaceSnapshot();
+        if (!tutorialPracticeActive) savePausedRaceSnapshot();
         await pauseSync;
-        savePausedRaceSnapshot();
+        if (!tutorialPracticeActive) savePausedRaceSnapshot();
       } else {
-        await queueVerifiedRaceAction('resume');
+        if (!tutorialPracticeActive) await queueVerifiedRaceAction('resume');
         if (!gameActive || !isPaused) return;
-        clearPausedRaceSnapshot();
+        if (!tutorialPracticeActive) clearPausedRaceSnapshot();
         document.getElementById('pause-recovery-status').classList.add('hidden');
         isPaused = false;
         applyCarModelStats();
@@ -3704,10 +4383,12 @@
       const approve = document.getElementById('back-confirm-approve');
       const cancel = document.getElementById('back-confirm-cancel');
       if (kind === 'abandon-race') {
-        title.textContent = 'Leave this race?';
-        message.textContent = 'Your current run will be abandoned and you will return to the main menu.';
-        approve.textContent = 'Leave Race';
-        cancel.textContent = 'Stay in Race';
+        title.textContent = tutorialPracticeActive ? 'Leave practice?' : 'Leave this race?';
+        message.textContent = tutorialPracticeActive
+          ? 'Practice has no score or rewards. Return to the tutorial?'
+          : 'Your current run will be abandoned and you will return to the main menu.';
+        approve.textContent = tutorialPracticeActive ? 'Return to Tutorial' : 'Leave Race';
+        cancel.textContent = tutorialPracticeActive ? 'Stay in Practice' : 'Stay in Race';
       } else {
         title.textContent = 'Exit Turbo Maze Racer?';
         message.textContent = 'Choose Exit to leave the game, or press Back to stay here.';
@@ -3724,6 +4405,10 @@
     }
 
     function leaveRaceForMainMenu() {
+      if (tutorialPracticeActive) {
+        endTutorialPractice(false);
+        return;
+      }
       cancelRaceCountdown();
       abandonVerifiedRace();
       gameActive = false;
@@ -3739,6 +4424,8 @@
       document.getElementById('modal-menu').classList.remove('hidden');
       refreshCurrentPlayerTrophySummary();
       syncMenuBgAnimation();
+      startupRestoredPausedRace = false;
+      maybeStartFirstUseTutorial();
     }
 
     function getTopmostBackDismissibleModal() {
@@ -3747,7 +4434,9 @@
         'modal-loading-screen',
         'modal-countdown',
         'modal-pause',
-        'modal-back-confirm'
+        'modal-back-confirm',
+        'modal-welcome',
+        'modal-tutorial'
       ]);
       return Array.from(document.querySelectorAll('[id^="modal-"]'))
         .map((modal, index) => ({
@@ -3779,8 +4468,7 @@
 
     function handleBackRequest(source = 'native') {
       if (activeBackConfirmation === 'exit') {
-        hideBackConfirmation();
-        return false;
+        return confirmBackAction(source);
       }
       if (activeBackConfirmation === 'exit-unavailable') {
         hideBackConfirmation();
@@ -3800,9 +4488,28 @@
         return false;
       }
 
+      if (tutorialGuidedMode && !document.getElementById('modal-tutorial').classList.contains('hidden')) {
+        previousTutorialStep();
+        return false;
+      }
+
       const topmostModal = getTopmostBackDismissibleModal();
       if (topmostModal) {
         dismissTopmostBackModal(topmostModal);
+        return false;
+      }
+
+      const welcomeModal = document.getElementById('modal-welcome');
+      if (!welcomeModal.classList.contains('hidden')) {
+        const guestNameForm = document.getElementById('welcome-guest-name-form');
+        if (!guestNameForm.classList.contains('hidden')) {
+          guestNameForm.classList.add('hidden');
+          document.getElementById('welcome-choice-actions').classList.remove('hidden');
+        }
+        return false;
+      }
+      if (!document.getElementById('modal-tutorial').classList.contains('hidden')) {
+        previousTutorialStep();
         return false;
       }
 
@@ -3960,14 +4667,14 @@
     window.addEventListener('pagehide', () => {
       cancelActiveInputs();
       if (gameActive && !isPaused) togglePause();
-      else if (gameActive && isPaused) savePausedRaceSnapshot();
+      else if (gameActive && isPaused && !tutorialPracticeActive) savePausedRaceSnapshot();
       else cancelRaceCountdown();
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         cancelActiveInputs();
         if (gameActive && !isPaused) togglePause();
-        else if (gameActive && isPaused) savePausedRaceSnapshot();
+        else if (gameActive && isPaused && !tutorialPracticeActive) savePausedRaceSnapshot();
         else cancelRaceCountdown();
       } else if (!document.getElementById('modal-menu').classList.contains('hidden')) {
         refreshCurrentPlayerTrophySummary();
@@ -5417,6 +6124,12 @@
     }
 
     function triggerVictory() {
+      if (tutorialPracticeActive) {
+        AudioEngine.playVictoryFanfare();
+        endTutorialPractice(true);
+        return;
+      }
+
       recordVerifiedRaceTracePoint(true);
       clearPausedRaceSnapshot();
       gameActive = false;
@@ -5625,6 +6338,7 @@
               <span class="font-bold text-[#d6e4f5]">${cfg.label} <span class="text-[9px] text-[#8ea7c7] font-normal">(${range.min} - ${range.max})</span></span>
               <span class="font-mono text-[#ffca28] font-bold" id="${targetContainerId}-val-${cfg.key}">${val.toFixed(cfg.dec)}</span>
             </div>
+            <p class="text-[9px] leading-relaxed text-[#9bb3d1] mb-2">${cfg.description}</p>
             <div class="flex items-center space-x-2">
               <button class="w-8 h-8 pit-btn-secondary rounded-lg font-bold text-[#f1f6fc] flex items-center justify-center text-sm" onclick="adjustGarageStatStep('${cfg.key}', -${range.step}, '${targetContainerId}')">
                 -
@@ -5683,6 +6397,31 @@
         el.onclick = (e) => { e.preventDefault(); handler(); };
       };
 
+      bindAction('welcome-sign-in', () => openAccountModal());
+      bindAction('welcome-continue-guest', () => continueAsGuest());
+      bindAction('welcome-guest-back', () => {
+        document.getElementById('welcome-guest-name-form').classList.add('hidden');
+        document.getElementById('welcome-choice-actions').classList.remove('hidden');
+      });
+      document.getElementById('welcome-guest-name-form').addEventListener('submit', event => {
+        event.preventDefault();
+        const name = document.getElementById('welcome-guest-name').value.trim();
+        if (!name) {
+          document.getElementById('welcome-guest-name').focus();
+          return;
+        }
+        playerSettings.playerName = name.slice(0, 14);
+        localStorage.setItem('tm_player_name', playerSettings.playerName);
+        completeStartupIdentityChoice();
+      });
+
+      bindAction('tutorial-previous', () => previousTutorialStep());
+      bindAction('tutorial-skip-step', () => nextTutorialStep());
+      bindAction('tutorial-next', () => nextTutorialStep());
+      bindAction('tutorial-skip-all', () => finishTutorial());
+      bindAction('tutorial-start-practice', () => startTutorialPractice());
+      bindAction('tutorial-exit-practice', () => endTutorialPractice(false));
+
       bindAction('menu-tab-standard', () => setMenuGameMode('standard'));
       bindAction('menu-tab-dark', () => setMenuGameMode('dark'));
 
@@ -5706,6 +6445,8 @@
       bindAction('menu-btn-settings', () => {
         openSettingsModal();
       });
+
+      bindAction('menu-btn-tutorial', () => startTutorial(false));
 
       bindAction('menu-btn-account', () => openAccountModal());
       bindAction('victory-btn-account', () => openAccountModal());
@@ -5747,6 +6488,10 @@
       });
 
       bindAction('btn-back-menu', () => {
+        if (tutorialPracticeActive) {
+          endTutorialPractice(false);
+          return;
+        }
         abandonVerifiedRace();
         gameActive = false;
         isPaused = false;
@@ -5754,6 +6499,8 @@
         AudioEngine.stopEngineSound();
         document.getElementById('modal-menu').classList.remove('hidden');
         refreshCurrentPlayerTrophySummary();
+        startupRestoredPausedRace = false;
+        maybeStartFirstUseTutorial();
       });
 
       bindAction('back-confirm-cancel', () => {
@@ -5766,10 +6513,19 @@
       bindAction('btn-pause-game', () => togglePause());
       bindAction('pause-btn-resume', () => togglePause());
       bindAction('pause-btn-restart', () => {
+        if (tutorialPracticeActive) {
+          endTutorialPractice(false);
+          startTutorialPractice();
+          return;
+        }
         document.getElementById('modal-pause').classList.add('hidden');
         startCountdownAndRace(currentMaze);
       });
       bindAction('pause-btn-menu', () => {
+        if (tutorialPracticeActive) {
+          endTutorialPractice(false);
+          return;
+        }
         abandonVerifiedRace();
         document.getElementById('modal-pause').classList.add('hidden');
         gameActive = false;
@@ -5778,6 +6534,8 @@
         AudioEngine.stopEngineSound();
         document.getElementById('modal-menu').classList.remove('hidden');
         refreshCurrentPlayerTrophySummary();
+        startupRestoredPausedRace = false;
+        maybeStartFirstUseTutorial();
       });
 
       bindAction('btn-open-settings', () => {
@@ -5891,6 +6649,8 @@
         AudioEngine.stopBGM();
         AudioEngine.stopEngineSound();
         document.getElementById('modal-menu').classList.remove('hidden');
+        startupRestoredPausedRace = false;
+        maybeStartFirstUseTutorial();
         refreshCurrentPlayerTrophySummary();
       });
 
@@ -5907,6 +6667,8 @@
           document.getElementById('modal-victory').classList.add('hidden');
           document.getElementById('modal-menu').classList.remove('hidden');
           refreshCurrentPlayerTrophySummary();
+          startupRestoredPausedRace = false;
+          maybeStartFirstUseTutorial();
         }
       });
 
