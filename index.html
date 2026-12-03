@@ -1258,6 +1258,7 @@
     const VERIFIED_TRACE_INTERVAL_MS = 100;
     const VERIFIED_TRACE_MAX_POINTS = 25000;
     const PAUSED_RACE_SNAPSHOT_KEY = 'tm_paused_race_v1';
+    const MAX_SAVED_CAR_TRAIL_POINTS = 50000;
 
     async function getScoreVerificationErrorMessage(error) {
       if (error?.context instanceof Response) {
@@ -1359,6 +1360,8 @@
           angle: car.angle,
           speed: car.speed
         },
+        trail: carTrailPath.slice(-MAX_SAVED_CAR_TRAIL_POINTS)
+          .map(({ x, y }) => [x, y]),
         verified: {
           runId: verifiedRaceRunId,
           trace: verifiedRaceTrace,
@@ -1403,6 +1406,15 @@
         && Number.isFinite(snapshot.car.y)
         && Number.isFinite(snapshot.car.angle)
         && Number.isFinite(snapshot.car.speed);
+      const validTrail = snapshot?.trail === undefined
+        || (Array.isArray(snapshot.trail)
+          && snapshot.trail.length > 0
+          && snapshot.trail.length <= MAX_SAVED_CAR_TRAIL_POINTS
+          && snapshot.trail.every(point =>
+            Array.isArray(point) && point.length === 2 &&
+            Number.isFinite(point[0]) && Number.isFinite(point[1]) &&
+            point[0] >= 0 && point[1] >= 0
+          ));
       const validTrace = snapshot?.verified
         && Array.isArray(snapshot.verified.trace)
         && snapshot.verified.trace.length <= VERIFIED_TRACE_MAX_POINTS
@@ -1416,7 +1428,7 @@
         || (typeof snapshot?.verified?.runId === 'string' && snapshot.verified.runId.length <= 100);
 
       if (snapshot?.version !== 1 || !validMode || !validLevel || !validElapsed ||
-          !validCar || !validTrace || !validRunId) {
+          !validCar || !validTrail || !validTrace || !validRunId) {
         console.warn('Saved paused race data failed validation and was discarded.');
         clearPausedRaceSnapshot();
         return false;
@@ -1428,9 +1440,15 @@
       applyCarModelStats();
       const mazePixelWidth = currentMaze.cols * TILE_SIZE;
       const mazePixelHeight = currentMaze.rows * TILE_SIZE;
+      const restoredTrail = snapshot.trail
+        ? snapshot.trail.map(([x, y]) => ({ x, y }))
+        : [{ x: snapshot.car.x, y: snapshot.car.y }];
       if (snapshot.car.x < 0 || snapshot.car.x > mazePixelWidth ||
           snapshot.car.y < 0 || snapshot.car.y > mazePixelHeight ||
-          Math.abs(snapshot.car.angle) > 1000000) {
+          Math.abs(snapshot.car.angle) > 1000000 ||
+          restoredTrail.some(point =>
+            point.x > mazePixelWidth || point.y > mazePixelHeight
+          )) {
         console.warn('Saved paused race position is outside the maze and was discarded.');
         clearPausedRaceSnapshot();
         currentMaze = null;
@@ -1442,7 +1460,7 @@
       car.angle = snapshot.car.angle;
       car.speed = Math.max(-car.maxSpeed, Math.min(car.maxSpeed, snapshot.car.speed));
       car.isColliding = false;
-      carTrailPath = [{ x: car.x, y: car.y }];
+      carTrailPath = restoredTrail;
       exhaustParticles = [];
       verifiedRaceRunId = snapshot.verified.runId;
       verifiedRaceTrace = snapshot.verified.trace;
