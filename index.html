@@ -514,6 +514,35 @@
       -webkit-overflow-scrolling: touch !important;
       overflow-y: auto !important;
     }
+    #tutorial-tour-card {
+      background:
+        radial-gradient(circle at top right, rgba(43, 108, 184, 0.16), transparent 42%),
+        linear-gradient(145deg, rgba(18, 35, 61, 0.99), rgba(7, 13, 23, 0.99));
+      border: 1px solid rgba(104, 169, 247, 0.48);
+      border-top: 3px solid #ffca28;
+    }
+    #tutorial-progress {
+      color: #82c0ff;
+      font-variant-numeric: tabular-nums;
+    }
+    #tutorial-title {
+      color: #ffd54f;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.62);
+    }
+    #tutorial-content {
+      color: #edf4fd;
+    }
+    #tutorial-skip-all {
+      color: #a9c8ea;
+      transition: color 160ms ease;
+    }
+    #tutorial-skip-all:hover {
+      color: #ffd54f;
+    }
+    #tutorial-practice-banner .pit-panel {
+      border-top: 2px solid #ffca28;
+      background: linear-gradient(145deg, rgba(18, 35, 61, 0.98), rgba(7, 13, 23, 0.98));
+    }
     #modal-tutorial.tutorial-tour-active {
       background: transparent;
       backdrop-filter: none;
@@ -532,11 +561,17 @@
       gap: 0.35rem;
       transform: translateX(-50%);
       overflow: auto;
-      background: transparent;
-      border-color: transparent;
-      box-shadow: none;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
+      background:
+        linear-gradient(145deg, rgba(18, 35, 61, 0.98), rgba(7, 13, 23, 0.98));
+      border: 1px solid rgba(104, 169, 247, 0.58);
+      border-top: 2px solid rgba(255, 202, 40, 0.92);
+      border-radius: 1rem;
+      box-shadow:
+        0 12px 38px rgba(0, 0, 0, 0.82),
+        0 0 24px rgba(43, 108, 184, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       pointer-events: auto;
       color: #fff;
       text-shadow: 0 1px 5px rgba(0, 0, 0, 0.98), 0 0 12px rgba(0, 0, 0, 0.95);
@@ -545,18 +580,49 @@
       max-height: 6vh;
       font-size: 0.78rem;
       line-height: 1.3;
+      color: #edf4fd;
       text-shadow: 0 1px 5px rgba(0, 0, 0, 0.95);
       overflow: hidden !important;
     }
     #modal-tutorial.tutorial-tour-active #tutorial-title {
       font-size: 0.95rem;
+      color: #ffd54f;
       text-shadow: 0 1px 5px rgba(0, 0, 0, 0.95);
     }
     #modal-tutorial.tutorial-tour-active #tutorial-progress {
       font-size: 0.55rem;
+      color: #82c0ff;
+      letter-spacing: 0.16em;
     }
     #modal-tutorial.tutorial-tour-active #tutorial-content p + p {
       margin-top: 0.25rem;
+    }
+    #tutorial-content strong,
+    #tutorial-content b {
+      color: #ffca28;
+      font-weight: 900;
+    }
+    #tutorial-content .tutorial-accent-blue {
+      color: #82c0ff;
+      font-weight: 900;
+    }
+    #tutorial-content .tutorial-accent-text {
+      color: #edf4fd;
+    }
+    #tutorial-content .tutorial-tip {
+      display: block;
+      margin-top: 0.45rem;
+      padding: 0.45rem 0.55rem;
+      border-left: 3px solid #ffca28;
+      border-radius: 0.25rem 0.55rem 0.55rem 0.25rem;
+      background: rgba(255, 202, 40, 0.1);
+      color: #fff3c4;
+    }
+    #tutorial-tour-card .pit-btn-primary {
+      color: #080d16;
+    }
+    #tutorial-tour-card .pit-btn-secondary {
+      color: #dceafa;
     }
     #modal-tutorial.tutorial-tour-active #tutorial-practice-action button {
       padding-top: 0.4rem;
@@ -605,13 +671,24 @@
       height: 58vh !important;
     }
     .tutorial-tour-highlight {
+      position: relative;
+      z-index: 125 !important;
       outline: 3px solid #ffca28 !important;
-      outline-offset: 3px;
-      box-shadow: 0 0 0 5px rgba(255, 202, 40, 0.24), 0 0 24px rgba(255, 202, 40, 0.55) !important;
+      outline-offset: 4px;
+      box-shadow:
+        0 0 0 7px rgba(104, 169, 247, 0.34),
+        0 0 0 10px rgba(255, 202, 40, 0.16),
+        0 0 28px rgba(255, 202, 40, 0.68) !important;
       animation: tutorial-highlight-pulse 1.5s ease-in-out infinite;
     }
     @keyframes tutorial-highlight-pulse {
-      50% { outline-color: #fff3c4; }
+      50% {
+        outline-color: #82c0ff;
+        box-shadow:
+          0 0 0 7px rgba(255, 202, 40, 0.42),
+          0 0 0 11px rgba(104, 169, 247, 0.18),
+          0 0 34px rgba(104, 169, 247, 0.72) !important;
+      }
     }
 
     input[type=range] {
