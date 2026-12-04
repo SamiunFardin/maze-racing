@@ -518,36 +518,91 @@
       background: transparent;
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      pointer-events: auto;
     }
     #modal-tutorial.tutorial-tour-active > div {
       position: fixed;
-      top: calc(0.75rem + env(safe-area-inset-top, 0px));
+      top: auto;
+      bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
       left: 50%;
-      width: min(42rem, calc(100vw - 1.5rem));
-      max-width: 42rem;
-      max-height: min(42vh, 22rem);
-      padding: 0.85rem;
-      gap: 0.65rem;
+      width: min(22rem, calc(100vw - 1rem));
+      max-width: 22rem;
+      max-height: min(18vh, 9rem);
+      padding: 0.5rem 0.65rem;
+      gap: 0.35rem;
       transform: translateX(-50%);
+      overflow: auto;
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      pointer-events: auto;
+      color: #fff;
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.98), 0 0 12px rgba(0, 0, 0, 0.95);
     }
     #modal-tutorial.tutorial-tour-active #tutorial-content {
-      max-height: 20vh;
+      max-height: 6vh;
+      font-size: 0.78rem;
+      line-height: 1.3;
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.95);
+      overflow: hidden !important;
     }
-    #modal-tutorial.tutorial-tour-victory-preview > div {
-      max-height: min(34vh, 18rem);
+    #modal-tutorial.tutorial-tour-active #tutorial-title {
+      font-size: 0.95rem;
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.95);
+    }
+    #modal-tutorial.tutorial-tour-active #tutorial-progress {
+      font-size: 0.55rem;
+    }
+    #modal-tutorial.tutorial-tour-active #tutorial-content p + p {
+      margin-top: 0.25rem;
+    }
+    #modal-tutorial.tutorial-tour-active #tutorial-practice-action button {
+      padding-top: 0.4rem;
+      padding-bottom: 0.4rem;
+      font-size: 0.7rem;
+    }
+    #modal-tutorial.tutorial-tour-active #tutorial-tour-card > div:first-child {
+      padding-bottom: 0.35rem;
+    }
+    #modal-tutorial.tutorial-tour-active #tutorial-tour-card > div:last-child {
+      padding-top: 0.35rem;
+    }
+    #modal-tutorial.tutorial-tour-active #tutorial-tour-card > div:last-child button {
+      padding-top: 0.35rem;
+      padding-bottom: 0.35rem;
+      font-size: 0.65rem;
     }
     #modal-tutorial.tutorial-tour-active.tutorial-tour-in-practice {
       pointer-events: none;
     }
     #modal-tutorial.tutorial-tour-active.tutorial-tour-in-practice > div {
-      top: calc(4.25rem + env(safe-area-inset-top, 0px));
+      top: calc(3.75rem + env(safe-area-inset-top, 0px));
+      bottom: auto;
+      left: 50%;
+      width: min(19rem, calc(100vw - 1rem));
+      max-width: 19rem;
+      transform: translateX(-50%);
     }
     #modal-tutorial.tutorial-tour-active.tutorial-tour-in-practice.tutorial-tour-practice-pause > div {
-      top: auto;
-      bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+      top: calc(3.75rem + env(safe-area-inset-top, 0px));
+      bottom: auto;
     }
     #modal-tutorial.tutorial-tour-active.tutorial-tour-in-practice > div {
       pointer-events: auto;
+    }
+    #modal-tutorial.tutorial-tour-victory-preview > div {
+      max-height: min(28vh, 12rem);
+    }
+    .tutorial-tour-scene > div:first-child {
+      max-height: 58vh !important;
+      overflow-y: auto !important;
+    }
+    #modal-garage.tutorial-tour-scene > div:first-child,
+    #modal-levels.tutorial-tour-scene > div:first-child,
+    #modal-full-map.tutorial-tour-scene > div:first-child {
+      height: 58vh !important;
     }
     .tutorial-tour-highlight {
       outline: 3px solid #ffca28 !important;
@@ -967,11 +1022,6 @@
           <span>Settings</span>
         </button>
 
-        <button id="menu-btn-tutorial" class="w-full py-3 pit-btn-secondary font-bold rounded-xl flex items-center justify-center space-x-2 transition">
-          <i class="fa-solid fa-circle-question text-[#68a9f7]"></i>
-          <span>Help & Tutorial</span>
-        </button>
-
         <button id="menu-btn-account" class="w-full py-3 pit-btn-secondary font-bold rounded-xl flex items-center justify-center space-x-2 transition">
           <i class="fa-solid fa-user text-[#68a9f7]"></i>
           <span id="menu-account-label">Account: Guest</span>
@@ -996,9 +1046,8 @@
           <i class="fa-solid fa-flag-checkered mr-1"></i> Start No-Score Practice Drive
         </button>
       </div>
-      <div class="grid grid-cols-3 gap-2 pt-2 border-t border-[#1e4b85]/45">
+      <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[#1e4b85]/45">
         <button id="tutorial-previous" class="py-2.5 pit-btn-secondary rounded-xl font-bold text-xs">Back</button>
-        <button id="tutorial-skip-step" class="py-2.5 pit-btn-secondary rounded-xl font-bold text-xs">Skip Section</button>
         <button id="tutorial-next" class="py-2.5 pit-btn-primary rounded-xl font-bold text-xs">Next</button>
       </div>
     </div>
@@ -1207,6 +1256,11 @@
           <p id="player-name-error" class="hidden text-[10px] text-[#ff8a80] mt-1" role="alert">Enter a guest name to race without an account.</p>
           <p class="text-[10px] text-[#8ea7c7] mt-1">Guest records stay on this device. Sign in to save scores to the global leaderboard.</p>
         </div>
+
+        <button id="settings-btn-tutorial" type="button" class="w-full py-2.5 pit-btn-secondary text-[#68a9f7] font-bold rounded-xl text-xs flex items-center justify-center gap-2">
+          <i class="fa-solid fa-circle-question"></i>
+          <span>Guided Tutorial</span>
+        </button>
       </div>
 
       <button class="btn-close-modal w-full py-2.5 pit-btn-primary font-bold rounded-xl text-sm">
@@ -1396,124 +1450,136 @@
     const TUTORIAL_COMPLETED_KEY = 'tm_tutorial_completed_v1';
     const TUTORIAL_STEPS = [
       {
-        title: 'Welcome — start at the main menu',
+        title: 'Choose a driving mode',
         scene: 'menu',
-        targets: ['menu-tab-standard', 'menu-tab-dark', 'menu-trophy-total'],
-        content: `
-          <p>This is the home screen. Switch between <strong>Standard</strong> and <strong>Night Drive</strong>; your campaign progress and level records are separate. Signed-in players see their combined trophy total here.</p>
-          <p class="mt-2">The yellow outline shows the part we are explaining. Use Next to move through real game screens; nothing in this tour starts or changes a campaign race.</p>`
+        targets: ['menu-tab-standard'],
+        content: '<p>Standard is daytime; Night Drive is darker. Each mode has separate levels and records.</p>'
       },
       {
-        title: 'Choose what to do',
+        title: 'Your trophy total',
         scene: 'menu',
-        targets: ['menu-btn-play', 'menu-btn-garage', 'menu-btn-settings'],
-        content: `
-          <p><strong>Campaign</strong> opens level selection. <strong>Garage</strong> changes your car. <strong>Settings</strong> changes controls, audio, and display options.</p>
-          <p class="mt-2">The leaderboard, trophy leaderboard, account, and this replayable Help & Tutorial are also available from the menu.</p>`
+        targets: ['menu-trophy-total'],
+        content: '<p>Signed-in players see combined trophies from both modes here. Your total changes with your ranks.</p>'
       },
       {
-        title: 'Browse campaigns and levels',
+        title: 'Campaign and Garage',
+        scene: 'menu',
+        targets: ['menu-btn-play', 'menu-btn-garage'],
+        content: '<p>Campaign opens levels to race. Garage lets you choose and tune your car.</p>'
+      },
+      {
+        title: 'Browse campaign levels',
         scene: 'levels',
-        targets: ['tier-tabs', 'level-block-select', 'levels-container'],
-        content: `
-          <p>This is the real level browser. Tabs show campaign tiers, the range selector jumps through large sets of levels, and each card shows whether a level is available or locked.</p>
-          <p class="mt-2">Complete the currently available level to unlock the next. Standard and Night Drive keep separate progress. We will preview the setup screen without launching a race.</p>`
+        targets: ['tier-tabs'],
+        content: '<p>Choose a tier, then use the range selector and level cards to find a course.</p>'
       },
       {
-        title: 'Set up before a race',
+        title: 'Level unlocks',
+        scene: 'levels',
+        targets: ['levels-container'],
+        content: '<p>Locked levels open when you complete the next available course in that mode.</p>'
+      },
+      {
+        title: 'Pre-race setup',
         scene: 'pre-race',
-        targets: ['pre-race-tuning-controls', 'btn-reset-tuning-pr', 'btn-start-race-now'],
-        content: `
-          <p>Before a race, review or adjust the car stats. Reset Stats returns the current setup to defaults. Start Race begins the countdown; this tour will not press it.</p>
-          <p class="mt-2">You can also tune your car in the Garage or while paused. Changes to performance settings are saved on this device.</p>`
+        targets: ['pre-race-tuning-controls'],
+        content: '<p>Adjust your car before launch. The Start Race button is shown for orientation; this tour will not start a race.</p>'
       },
       {
-        title: 'Choose a car in the Garage',
+        title: 'Choose a car',
         scene: 'garage',
-        targets: ['garage-model-grid', 'garagePreviewCanvas'],
-        content: `
-          <p>The model cards select a car and the rotating preview shows your current appearance. Each model has its own stat ranges and defaults.</p>
-          <p class="mt-2">Paint and livery are cosmetic. You can change them without affecting performance.</p>`
+        targets: ['garage-model-grid'],
+        content: '<p>Choose a model here. Each car has its own starting stats and tuning limits.</p>'
       },
       {
-        title: 'Customize paint and livery',
+        title: 'Customize appearance',
         scene: 'garage',
         targets: ['garage-color-palette', 'garage-decal-options'],
-        content: `
-          <p>Choose a body color and decal design here. The preview updates to show the selected look. These choices do not change speed or handling.</p>`
+        content: '<p>Paint and decals only change appearance; they do not affect performance.</p>'
       },
       {
-        title: 'Tune every car stat',
+        title: 'Max Speed',
         scene: 'garage',
-        targets: ['garage-tuning-controls'],
-        content: `
-          <ul class="list-disc pl-5 space-y-2">
-            <li><strong>Max Speed:</strong> the speed cap. Raise it for a higher possible top speed; lower it to cap speed sooner.</li>
-            <li><strong>Acceleration:</strong> how quickly the car builds speed toward its cap. Raise it for quicker starts and recovery; lower it for slower acceleration.</li>
-            <li><strong>Momentum Retention:</strong> how much speed remains when coasting. Raise it to lose speed more slowly after releasing throttle; lower it to slow sooner. It is not a tire-grip simulation.</li>
-            <li><strong>Turn Speed:</strong> how quickly the car rotates while moving. Raise it for sharper response; lower it for gentler turns that may be easier to control.</li>
-          </ul>
-          <p class="mt-3">Every model has its own tuning range. A higher number is not automatically best: high speed and sharp steering can be harder to manage in narrow passages.</p>`
+        targets: ['garage-tuning-controls-range-maxSpeed'],
+        content: '<p>Max Speed is your speed cap. More speed can help on straights but is harder in tight corridors.</p>'
       },
       {
-        title: 'Pick controls and accessibility',
+        title: 'Acceleration',
+        scene: 'garage',
+        targets: ['garage-tuning-controls-range-accel'],
+        content: '<p>Acceleration controls how quickly you reach your speed cap. Raise it for quicker starts.</p>'
+      },
+      {
+        title: 'Momentum Retention',
+        scene: 'garage',
+        targets: ['garage-tuning-controls-range-friction'],
+        content: '<p>Higher retention makes you coast farther after releasing gas; lower values slow you sooner.</p>'
+      },
+      {
+        title: 'Turn Speed',
+        scene: 'garage',
+        targets: ['garage-tuning-controls-range-turnSpeed'],
+        content: '<p>Higher Turn Speed rotates the car faster. Lower it for gentler steering in narrow paths.</p>'
+      },
+      {
+        title: 'Choose your controls',
         scene: 'settings',
-        targets: ['opt-steer-joysticks', 'opt-steer-buttons', 'opt-steer-wheel', 'control-scale-range'],
-        content: `
-          <p>Choose dual joysticks, left/right buttons, or the touch wheel. The matching controls appear in the race. Control Size changes their scale.</p>
-          <p class="mt-2">On desktop, Left/Right Buttons also support keyboard driving. You can move touch controls to suit your hands.</p>`
+        targets: ['opt-steer-joysticks'],
+        content: '<p>Choose joysticks, left/right buttons, or the touch wheel. Your choice changes the race controls.</p>'
       },
       {
-        title: 'Adjust audio and visual effects',
+        title: 'Control size and layout',
+        scene: 'settings',
+        targets: ['control-scale-range', 'btn-start-adjust-controls'],
+        content: '<p>Resize the controls or drag them into a comfortable position.</p>'
+      },
+      {
+        title: 'Sound and performance',
         scene: 'settings',
         targets: ['vol-master-range', 'vol-sfx-range', 'vol-bgm-range', 'low-effects-toggle'],
-        content: `
-          <p>Master Volume controls all audio; SFX and Background Music can be adjusted separately. Reduced visual effects lowers particles and menu animation to help slower devices.</p>`
+        content: '<p>Adjust sound levels here. Reduced visual effects can help slower devices.</p>'
       },
       {
-        title: 'Move controls and set a guest name',
+        title: 'Guest name and tutorial replay',
         scene: 'settings',
-        targets: ['btn-start-adjust-controls', 'input-player-name'],
-        content: `
-          <p>Use <strong>Drag & Customize Button Positions</strong> to reposition touch controls, then choose Done to save. Guests can set a local display name here; sign in from Account for global scores.</p>`
+        targets: ['input-player-name', 'settings-btn-tutorial'],
+        content: '<p>Guests set a local name here. Replay this guided tutorial any time from Settings.</p>'
       },
       {
         title: 'Read a level leaderboard',
         scene: 'leaderboard',
-        targets: ['leaderboard-level-search', 'leaderboard-level-select', 'leaderboard-player-rank', 'leaderboard-list'],
-        content: `
-          <p>Search or choose a level to see the fastest verified times for that mode and level. Signed-in players can see their rank when available. Only server-verified runs appear globally; guest times stay on this device.</p>`
+        targets: ['leaderboard-level-select', 'leaderboard-list'],
+        content: '<p>Choose a level to compare verified global times. Guests’ results stay on this device.</p>'
       },
       {
         title: 'Understand the trophy leaderboard',
         scene: 'trophy-leaderboard',
         targets: ['trophy-player-summary', 'trophy-leaderboard-list'],
-        content: `
-          <p>Each verified level rank in the top 100 earns 101 minus the rank: first place gets 100 points, 100th gets 1, and outside the top 100 gets 0. Tied times share rank and points.</p>
-          <p class="mt-2">Standard and Night Drive points combine. Totals change when ranks change; only signed-in global scores count.</p>`
+        content: '<p>Top 100 ranks earn 100 down to 1 trophy per level. Both modes combine; totals change as ranks move.</p>'
       },
       {
         title: 'Account and global play',
         scene: 'account',
         targets: ['account-auth-panel', 'account-signed-in-panel'],
-        content: `
-          <p>Guests can play and keep local records on this device. Sign in or create an account to submit verified global scores and earn trophies. You can return to the game without signing in.</p>`
+        content: '<p>Sign in to submit verified global scores and earn trophies. Guests can play with local records.</p>'
       },
       {
-        title: 'What happens after a campaign race',
+        title: 'Race results',
         scene: 'victory-preview',
         targets: ['victory-final-time', 'victory-record-status', 'victory-global-score-status', 'victory-btn-home', 'victory-btn-restart', 'victory-btn-next'],
-        content: `
-          <p>This is a sample result screen. A real campaign finish shows your time and personal-record status, submits an eligible verified score, and lets you go Home, Retry, or continue to the next unlocked level.</p>
-          <p class="mt-2">This preview is only a demonstration; it saves no result and sends nothing to the leaderboard.</p>`
+        content: '<p>After a real race, choose Home, Retry, or Next. This sample is only a preview and saves no score.</p>'
       },
       {
-        title: 'Practice the driving screen',
+        title: 'Return to the guide',
+        scene: 'settings',
+        targets: ['settings-btn-tutorial'],
+        content: '<p>Replay the full walkthrough whenever you need it from Settings.</p>'
+      },
+      {
+        title: 'Try a safe practice drive',
         scene: 'menu',
         targets: ['menu-btn-play'],
-        content: `
-          <p>Next, start a short guided practice. We will point out the timer, driving controls, full map, and pause panel on the real game screen.</p>
-          <p class="mt-2">Practice is isolated: it creates no campaign record, leaderboard submission, trophy, or level unlock.</p>`,
+        content: '<p>Practice lets you try driving, maps, and pause without campaign records or rewards.</p>',
         practice: true
       }
     ];
@@ -1993,6 +2059,13 @@
           <p>The level name and timer stay at the top while you drive. In practice the best-time field says <strong>PRACTICE</strong>; this run cannot change your campaign records.</p>`
       },
       {
+        title: 'Follow the minimap and trail',
+        scene: 'practice',
+        targets: ['canvas-container'],
+        content: `
+          <p>The minimap marks your car, start, finish, and explored trail. In Night Drive, headlights reveal only nearby maze paths.</p>`
+      },
+      {
         title: 'Drive with your selected controls',
         scene: 'practice',
         targets: [],
@@ -2034,6 +2107,18 @@
       'modal-full-map',
       'modal-pause'
     ];
+    const TUTORIAL_SCENE_BY_NAME = {
+      menu: 'modal-menu',
+      practice: 'modal-menu',
+      levels: 'modal-levels',
+      'pre-race': 'modal-pre-race-tuning',
+      garage: 'modal-garage',
+      settings: 'modal-settings',
+      leaderboard: 'modal-leaderboard',
+      'trophy-leaderboard': 'modal-trophy-leaderboard',
+      account: 'modal-account',
+      'victory-preview': 'modal-victory'
+    };
 
     function clearTutorialHighlights() {
       document.querySelectorAll('.tutorial-tour-highlight').forEach(element => {
@@ -2052,16 +2137,38 @@
         if (!firstVisibleTarget) firstVisibleTarget = element;
       }
       firstVisibleTarget?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+      requestAnimationFrame(positionTutorialPrompt);
+    }
+
+    function positionTutorialPrompt() {
+      const tutorialModal = document.getElementById('modal-tutorial');
+      if (!tutorialGuidedMode || tutorialModal.classList.contains('hidden')) return;
+      const card = document.getElementById('tutorial-tour-card');
+      if (tutorialPracticeActive) {
+        card.style.left = '50%';
+        card.style.top = 'calc(3.75rem + env(safe-area-inset-top, 0px))';
+        card.style.bottom = 'auto';
+        card.style.transform = 'translateX(-50%)';
+      } else {
+        card.style.removeProperty('left');
+        card.style.removeProperty('top');
+        card.style.removeProperty('bottom');
+        card.style.removeProperty('transform');
+      }
     }
 
     function hideTutorialTourScreens() {
       TUTORIAL_SCENE_MODAL_IDS.forEach(id => {
-        document.getElementById(id).classList.add('hidden');
+        const modal = document.getElementById(id);
+        modal.classList.add('hidden');
+        modal.classList.remove('tutorial-tour-scene');
       });
     }
 
     function openTutorialTourScene(scene) {
       hideTutorialTourScreens();
+      const sceneModal = document.getElementById(TUTORIAL_SCENE_BY_NAME[scene]);
+      sceneModal?.classList.add('tutorial-tour-scene');
       if (scene === 'menu' || scene === 'practice') {
         document.getElementById('modal-menu').classList.remove('hidden');
         syncMenuBgAnimation();
@@ -2118,10 +2225,6 @@
       document.getElementById('tutorial-previous').classList.toggle('opacity-40', tutorialStepIndex === 0);
       document.getElementById('tutorial-next').textContent =
         tutorialStepIndex === TUTORIAL_STEPS.length - 1 ? 'Finish' : 'Next';
-      document.getElementById('tutorial-skip-step').classList.toggle(
-        'hidden',
-        tutorialStepIndex === TUTORIAL_STEPS.length - 1
-      );
       const tutorialModal = document.getElementById('modal-tutorial');
       tutorialModal.classList.toggle('tutorial-tour-victory-preview', step.scene === 'victory-preview');
       tutorialModal.classList.remove('hidden');
@@ -2134,9 +2237,11 @@
       if (tutorialPauseOpenedByTour && !isPaused) tutorialPauseOpenedByTour = false;
       if (step.scene === 'practice-map') {
         document.getElementById('modal-full-map').classList.add('hidden');
+        document.getElementById('modal-full-map').classList.add('tutorial-tour-scene');
         openFullMapModal();
       } else {
         document.getElementById('modal-full-map').classList.add('hidden');
+        document.getElementById('modal-full-map').classList.remove('tutorial-tour-scene');
       }
       if (step.scene === 'practice-pause' && !isPaused) {
         tutorialPauseOpenedByTour = true;
@@ -2145,6 +2250,10 @@
         tutorialPauseOpenedByTour = false;
         togglePause();
       }
+      document.getElementById('modal-pause').classList.toggle(
+        'tutorial-tour-scene',
+        step.scene === 'practice-pause'
+      );
 
       const content = step.content || getTutorialControlDescription();
       document.getElementById('tutorial-progress').textContent =
@@ -2161,7 +2270,6 @@
         tutorialPracticeGuideStepIndex === TUTORIAL_PRACTICE_STEPS.length - 1
           ? 'Return to Guide'
           : 'Next';
-      document.getElementById('tutorial-skip-step').classList.add('hidden');
       document.getElementById('tutorial-tour-card').scrollTop = 0;
       const tutorialModal = document.getElementById('modal-tutorial');
       tutorialModal.classList.remove('tutorial-tour-victory-preview');
@@ -2364,6 +2472,8 @@
       document.getElementById('tutorial-practice-banner').classList.add('hidden');
       document.getElementById('modal-pause').classList.add('hidden');
       document.getElementById('modal-full-map').classList.add('hidden');
+      document.getElementById('modal-pause').classList.remove('tutorial-tour-scene');
+      document.getElementById('modal-full-map').classList.remove('tutorial-tour-scene');
       document.getElementById('pause-btn-menu').textContent = 'Main Menu';
       document.getElementById('pause-btn-restart').textContent = 'Restart Level';
       activeGameMode = tutorialPreviousGameMode;
@@ -3600,6 +3710,7 @@
       restoreSavedControlPositions();
       applyControlScale(playerSettings.controlScale);
       setupUIEventListeners();
+      window.addEventListener('resize', positionTutorialPrompt);
       const authReady = initializePlayerAuth();
       setupGaragePreviewVisibility();
       setupFullMapInteractions();
@@ -6416,7 +6527,6 @@
       });
 
       bindAction('tutorial-previous', () => previousTutorialStep());
-      bindAction('tutorial-skip-step', () => nextTutorialStep());
       bindAction('tutorial-next', () => nextTutorialStep());
       bindAction('tutorial-skip-all', () => finishTutorial());
       bindAction('tutorial-start-practice', () => startTutorialPractice());
@@ -6446,7 +6556,11 @@
         openSettingsModal();
       });
 
-      bindAction('menu-btn-tutorial', () => startTutorial(false));
+      bindAction('settings-btn-tutorial', () => {
+        saveSettings();
+        document.getElementById('modal-settings').classList.add('hidden');
+        startTutorial();
+      });
 
       bindAction('menu-btn-account', () => openAccountModal());
       bindAction('victory-btn-account', () => openAccountModal());
