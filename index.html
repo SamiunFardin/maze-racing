@@ -4649,12 +4649,11 @@
       const countdownModal = document.getElementById('modal-countdown');
       const countdownNum = document.getElementById('countdown-number');
       const countdownTip = document.getElementById('countdown-tip');
-      const countdownTipStart = Math.floor(Math.random() * RACE_COUNTDOWN_TIPS.length);
-      const showCountdownTip = offset => {
-        if (!countdownTip) return;
-        const index = (countdownTipStart + offset) % RACE_COUNTDOWN_TIPS.length;
-        countdownTip.textContent = RACE_COUNTDOWN_TIPS[index];
-      };
+      if (countdownTip) {
+        countdownTip.textContent = RACE_COUNTDOWN_TIPS[
+          Math.floor(Math.random() * RACE_COUNTDOWN_TIPS.length)
+        ];
+      }
       countdownModal.classList.remove('hidden');
 
       const verifiedRacePreparationPromise = (async () => {
@@ -4675,18 +4674,15 @@
 
       let count = 3;
       countdownNum.innerText = count;
-      showCountdownTip(0);
       AudioEngine.playBeep(false);
 
       raceCountdownIntervalId = setInterval(() => {
         count--;
         if (count > 0) {
           countdownNum.innerText = count;
-          showCountdownTip(3 - count);
           AudioEngine.playBeep(false);
         } else if (count === 0) {
           countdownNum.innerText = "GO!";
-          showCountdownTip(3);
           AudioEngine.playBeep(true);
           clearInterval(raceCountdownIntervalId);
           raceCountdownIntervalId = null;
