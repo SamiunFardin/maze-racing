@@ -552,10 +552,10 @@
       z-index: 130;
       width: min(250px, calc(100vw - 2rem));
       max-width: 250px;
-      max-height: min(40vh, 20rem);
+      max-height: none;
       padding: 0.25rem;
       gap: 0.45rem;
-      overflow-y: auto;
+      overflow: visible;
       background: transparent !important;
       border: 0 !important;
       border-radius: 0;
@@ -568,7 +568,7 @@
         0 0 14px #07111c;
     }
     #modal-tutorial.tutorial-tour-active {
-      background: transparent;
+      background: rgba(3, 8, 16, 0.42);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
       pointer-events: auto;
@@ -578,21 +578,40 @@
     }
     #modal-tutorial.tutorial-tour-active #tutorial-content {
       max-height: none;
-      font-size: 0.82rem;
-      line-height: 1.42;
-      color: #effbf7;
+      font-size: 0.9rem;
+      line-height: 1.38;
+      color: #f0fff8;
       text-shadow: 0 1px 2px #07111c, 0 2px 8px #07111c;
-      overflow-y: auto !important;
+      overflow: visible !important;
     }
     #modal-tutorial.tutorial-tour-active #tutorial-title {
-      font-size: 0.95rem;
-      color: #ff5575;
-      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.95);
+      max-width: 15ch;
+      padding-left: 0.55rem;
+      border-left: 3px solid #5ee6a8;
+      font-size: 1.32rem;
+      line-height: 1.06;
+      letter-spacing: 0.025em;
+      color: #ff6b8a;
+      text-shadow: 0 1px 2px #07111c, 0 2px 10px #07111c;
+    }
+    #modal-tutorial.tutorial-tour-active #tutorial-tour-card > * + * {
+      margin-top: 0 !important;
+    }
+    #modal-tutorial.tutorial-tour-active #tutorial-tour-card > div:first-child {
+      padding-bottom: 0.45rem;
+      border-color: rgba(94, 230, 168, 0.42);
     }
     #modal-tutorial.tutorial-tour-active #tutorial-progress {
-      font-size: 0.55rem;
-      color: #57a7ff;
-      letter-spacing: 0.16em;
+      display: inline-flex;
+      align-items: center;
+      min-height: 1.25rem;
+      padding: 0.1rem 0.45rem;
+      border: 1px solid rgba(87, 167, 255, 0.65);
+      border-radius: 999px;
+      background: rgba(5, 24, 43, 0.68);
+      font-size: 0.66rem;
+      color: #82c0ff;
+      letter-spacing: 0.12em;
     }
     #modal-tutorial.tutorial-tour-active #tutorial-content p + p {
       margin-top: 0.25rem;
@@ -615,6 +634,34 @@
     #tutorial-tour-card .pit-btn-secondary {
       color: #dceafa;
     }
+    #tutorial-tour-card #tutorial-next {
+      border: 1px solid #82c0ff;
+      background: linear-gradient(135deg, #57a7ff, #2776ce);
+      color: #061625;
+      box-shadow: 0 0 14px rgba(87, 167, 255, 0.42);
+      font-weight: 900;
+    }
+    #tutorial-tour-card #tutorial-next:hover {
+      background: linear-gradient(135deg, #72efbd, #42c890);
+      border-color: #9af4cd;
+    }
+    #tutorial-tour-card #tutorial-previous {
+      border: 1px solid rgba(94, 230, 168, 0.72);
+      background: rgba(7, 37, 34, 0.82);
+      color: #b7f8dd;
+    }
+    #tutorial-tour-card #tutorial-practice-action button {
+      border: 1px solid #82c0ff;
+      background: linear-gradient(135deg, #57a7ff, #2776ce);
+      color: #061625;
+    }
+    #tutorial-tour-card > div:last-child {
+      border-color: rgba(94, 230, 168, 0.42);
+    }
+    #tutorial-content .tutorial-description,
+    #tutorial-content .tutorial-tip {
+      overflow-wrap: anywhere;
+    }
     #modal-tutorial.tutorial-tour-active #tutorial-practice-action button {
       padding-top: 0.4rem;
       padding-bottom: 0.4rem;
@@ -632,8 +679,8 @@
       font-size: 0.65rem;
     }
     #tutorial-content .tutorial-description {
-      color: #effbf7;
-      line-height: 1.45;
+      color: #f0fff8;
+      line-height: 1.4;
     }
     #tutorial-content .tutorial-tip {
       display: flex;
@@ -694,6 +741,7 @@
     }
     #modal-tutorial.tutorial-tour-active.tutorial-tour-in-practice {
       pointer-events: none;
+      background: rgba(3, 8, 16, 0.34);
     }
     #modal-tutorial.tutorial-tour-active.tutorial-tour-in-practice > div {
       top: calc(3.75rem + env(safe-area-inset-top, 0px));
@@ -753,13 +801,12 @@
     }
     @media (max-width: 520px) {
       #modal-tutorial.tutorial-tour-active #tutorial-tour-card {
-        width: min(210px, calc(100vw - 1.5rem));
-        max-width: 210px;
-        max-height: min(32vh, 15rem);
+        width: min(220px, calc(100vw - 1rem));
+        max-width: 220px;
       }
       #modal-tutorial.tutorial-tour-active.tutorial-tour-in-practice #tutorial-tour-card {
-        width: min(200px, calc(100vw - 1.5rem));
-        max-width: 200px;
+        width: min(205px, calc(100vw - 1rem));
+        max-width: 205px;
       }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -1209,7 +1256,7 @@
       </div>
       <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[#1e4b85]/45">
         <button id="tutorial-previous" class="py-2.5 pit-btn-secondary rounded-xl font-bold text-xs">Back</button>
-        <button id="tutorial-next" class="py-2.5 pit-btn-primary rounded-xl font-bold text-xs">Next</button>
+        <button id="tutorial-next" class="py-2.5 rounded-xl font-bold text-xs">Next</button>
       </div>
     </div>
   </div>
@@ -1657,16 +1704,16 @@
     const TUTORIAL_COMPLETED_KEY = 'tm_tutorial_completed_v1';
     const TUTORIAL_STEPS = [
       {
-        title: 'Pick a mode & start a campaign',
+        title: 'Choose a mode',
         scene: 'menu',
         targets: ['menu-tab-standard', 'menu-btn-play'],
-        description: 'Choose Standard for full visibility or Night Drive for a darker route, then open Campaign.',
-        tip: 'Each mode tracks its own levels and records.'
+        description: 'Standard shows the maze; Night Drive limits visibility. Choose a mode, then open Campaign.',
+        tip: 'Progress and records are separate for each mode.'
       },
       {
         title: 'Choose a course',
         scene: 'levels',
-        targets: ['tier-tabs', 'levels-container'],
+        targets: ['tutorial-selected-tier-tab', 'tutorial-first-unlocked-level'],
         description: 'Browse tiers and level ranges. Select any unlocked course to see its setup screen.',
         tip: 'Finish the next available course to unlock the following level.'
       },
@@ -1685,18 +1732,11 @@
         tip: 'Open Game Rules here for the full guide to racing, progress, maps, and records.'
       },
       {
-        title: 'Scores, accounts & trophies',
-        scene: 'leaderboard',
-        targets: ['leaderboard-level-select', 'leaderboard-list'],
-        description: 'Compare verified times by course. Sign in to submit global results and earn trophies.',
-        tip: 'Guests can play normally, but their results stay on this device.'
-      },
-      {
-        title: 'Pre-race setup & finish',
+        title: 'Race setup, scores & results',
         scene: 'pre-race',
-        targets: ['pre-race-tuning-controls', 'btn-start-race-now'],
-        description: 'Review the course and tune your car before launch. A countdown tip appears as the race starts.',
-        tip: 'At the finish, check your time, record status, and Home, Retry, or Next actions.'
+        targets: ['pre-race-tuning-controls-range-maxSpeed', 'btn-start-race-now'],
+        description: 'Adjust max speed and other car settings before launch; countdown tips can help with corners, maps, and controls.',
+        tip: 'Guests save local times. Sign in for verified global scores and trophies; the finish screen offers Home, Retry, or Next.'
       },
       {
         title: 'Practice safely',
@@ -2184,35 +2224,35 @@
 
     const TUTORIAL_PRACTICE_STEPS = [
       {
-        title: 'Timer, minimap & pause',
+        title: 'HUD, minimap & navigation',
         scene: 'practice',
-        targets: ['hud-timer', 'btn-pause-game'],
+        targets: ['hud-timer', 'btn-pause-game', 'btn-full-map'],
         anchor: 'minimap',
-        description: 'The timer is in the top bar; the minimap is in the upper-right of the course.',
-        tip: 'On the minimap, blue marks the start, the gold arrow is you, and the gold square is the finish.'
+        description: 'The top bar shows the timer, Pause, Controls, and Full Map buttons. The minimap is upper-right.',
+        tip: 'Blue = start; gold arrow = you; gold square = finish; blue trail = your route. Tap Full Map for the whole maze.'
       },
       {
-        title: 'Steer & arrange your controls',
+        title: 'Drive & move your controls',
         scene: 'practice',
         targets: [],
         anchor: 'btn-edit-controls-hud',
-        description: 'Use your selected joystick, wheel, or pedals to steer, accelerate, and brake.',
-        tip: 'Tap Controls in the top bar to reposition buttons, or change size and layout in Settings.'
+        description: 'Use your selected controls to steer, accelerate, and brake.',
+        tip: 'Tap Controls in the top bar to drag buttons. Resize them in Settings.'
       },
       {
-        title: 'Map your route',
+        title: 'Pan & zoom the route',
         scene: 'practice-map',
         targets: ['btn-zoom-in-map', 'btn-zoom-out-map'],
         anchor: 'btn-zoom-in-map',
-        description: 'The full map shows the entire maze, your current position, start, and destination.',
-        tip: 'Drag to pan; pinch or use +/− to zoom. Close the map to return to driving.'
+        description: 'The full map shows your car, start, and finish across the whole maze.',
+        tip: 'Drag to pan; pinch or use +/− to zoom. Close the map to drive again.'
       },
       {
-        title: 'Pause, resume or restart',
+        title: 'Pause & choose what next',
         scene: 'practice-pause',
         targets: ['pause-btn-resume', 'pause-btn-restart'],
-        description: 'Pause freezes the timer and lets you resume or restart the practice drive.',
-        tip: 'In a campaign race, Main Menu abandons the run. Practice has no score or rewards.'
+        description: 'Pause freezes the timer. Resume to continue or restart the practice course.',
+        tip: 'Leaving a campaign race abandons it. Practice has no score or rewards.'
       }
     ];
 
@@ -2247,6 +2287,7 @@
         element.classList.remove('tutorial-tour-highlight');
       });
       tutorialHighlightedTarget = null;
+      tutorialHighlightedTargets = [];
       const targetRing = document.getElementById('tutorial-target-ring');
       targetRing.style.display = 'none';
     }
@@ -2259,6 +2300,7 @@
         if (!element || element.classList.contains('hidden') ||
             getComputedStyle(element).display === 'none') continue;
         element.classList.add('tutorial-tour-highlight');
+        tutorialHighlightedTargets.push(element);
         if (!firstVisibleTarget) firstVisibleTarget = element;
       }
       tutorialHighlightedTarget = firstVisibleTarget;
@@ -2318,7 +2360,7 @@
       const step = tutorialPracticeActive
         ? TUTORIAL_PRACTICE_STEPS[tutorialPracticeGuideStepIndex]
         : TUTORIAL_STEPS[tutorialStepIndex];
-      if (step?.anchor === 'minimap') {
+      if (step?.anchor) {
         targetRing.style.display = 'block';
         targetRing.style.left = `${targetRect.left - 4}px`;
         targetRing.style.top = `${targetRect.top - 4}px`;
@@ -2341,23 +2383,45 @@
         { direction: 'left', left: targetRect.right + gap, top: centerTop },
         { direction: 'right', left: targetRect.left - width - gap, top: centerTop },
         { direction: 'up', left: centerLeft, top: targetRect.bottom + gap },
-        { direction: 'down', left: centerLeft, top: targetRect.top - height - gap }
+        { direction: 'down', left: centerLeft, top: targetRect.top - height - gap },
+        { left: margin, top: margin },
+        { left: window.innerWidth - width - margin, top: margin },
+        { left: margin, top: window.innerHeight - height - margin },
+        { left: window.innerWidth - width - margin, top: window.innerHeight - height - margin }
       ].map(candidate => ({
         ...candidate,
         left: Math.max(margin, Math.min(candidate.left, window.innerWidth - width - margin)),
         top: Math.max(margin, Math.min(candidate.top, window.innerHeight - height - margin))
       }));
-      const overlapArea = candidate => {
-        const overlapWidth = Math.max(0, Math.min(candidate.left + width, targetRect.right) -
-          Math.max(candidate.left, targetRect.left));
-        const overlapHeight = Math.max(0, Math.min(candidate.top + height, targetRect.bottom) -
-          Math.max(candidate.top, targetRect.top));
-        return overlapWidth * overlapHeight;
-      };
+      const protectedRects = tutorialHighlightedTargets
+        .map(element => element.getBoundingClientRect())
+        .concat([targetRect])
+        .map(rect => ({
+          left: rect.left - 10,
+          top: rect.top - 10,
+          right: rect.right + 10,
+          bottom: rect.bottom + 10
+        }));
+      const overlapArea = candidate => protectedRects.reduce((total, rect) => {
+        const overlapWidth = Math.max(0, Math.min(candidate.left + width, rect.right) -
+          Math.max(candidate.left, rect.left));
+        const overlapHeight = Math.max(0, Math.min(candidate.top + height, rect.bottom) -
+          Math.max(candidate.top, rect.top));
+        return total + overlapWidth * overlapHeight;
+      }, 0);
       const chosen = candidates.find(candidate => overlapArea(candidate) === 0) ||
         candidates.reduce((best, candidate) =>
           overlapArea(candidate) < overlapArea(best) ? candidate : best
         );
+      if (!chosen.direction) {
+        const horizontalDistance = chosen.left + width / 2 -
+          (targetRect.left + targetRect.width / 2);
+        const verticalDistance = chosen.top + height / 2 -
+          (targetRect.top + targetRect.height / 2);
+        chosen.direction = Math.abs(horizontalDistance) >= Math.abs(verticalDistance)
+          ? horizontalDistance > 0 ? 'left' : 'right'
+          : verticalDistance > 0 ? 'up' : 'down';
+      }
       card.style.left = `${chosen.left}px`;
       card.style.top = `${chosen.top}px`;
       if (chosen.direction === 'left') card.classList.add('tutorial-pointer-left');
@@ -3750,6 +3814,7 @@
     let tutorialPracticeGuideStepIndex = -1;
     let tutorialPauseOpenedByTour = false;
     let tutorialHighlightedTarget = null;
+    let tutorialHighlightedTargets = [];
     let tutorialPreviousGameMode = 'standard';
     let tutorialPreviousTierKey = 't1';
     let tutorialPreviousBlockStart = 1;
@@ -7131,7 +7196,7 @@
       }
 
       container.innerHTML = unlockedTiers.map(tier => `
-        <button class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ${selectedTierKey === tier.key ? 'bg-[#f5b000] text-[#090e17] shadow-md' : 'pit-btn-secondary text-[#9bb3d1] hover:text-[#f1f6fc]'}" onclick="filterTier('${tier.key}')">
+        <button id="${selectedTierKey === tier.key ? 'tutorial-selected-tier-tab' : ''}" class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ${selectedTierKey === tier.key ? 'bg-[#f5b000] text-[#090e17] shadow-md' : 'pit-btn-secondary text-[#9bb3d1] hover:text-[#f1f6fc]'}" onclick="filterTier('${tier.key}')">
           ${tier.label}
         </button>
       `).join('');
@@ -7182,6 +7247,9 @@
         const isUnlocked = cfg.levelNum <= maxUnlocked;
         const pb = localStorage.getItem(`tm_pb_${cfg.id}`);
         const card = document.createElement('div');
+        if (isUnlocked && !container.querySelector('#tutorial-first-unlocked-level')) {
+          card.id = 'tutorial-first-unlocked-level';
+        }
         
         card.className = `p-3 rounded-xl border flex justify-between items-center transition ${isUnlocked ? 'pit-card hover:border-[#f5b000]/65 cursor-pointer active:scale-98' : 'bg-[#070c14]/75 border-[#183d6e]/30 opacity-60 cursor-not-allowed'}`;
         
