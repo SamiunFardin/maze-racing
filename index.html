@@ -2038,6 +2038,10 @@
         trace: race.trace.slice()
       });
       if (!result.authenticated) return { authenticated: false, verified: false };
+      const scoreStatus = result.data?.score_status;
+      if (!['saved', 'not_better', 'not_qualified'].includes(scoreStatus)) {
+        throw new Error('The score verifier returned an unsupported score status.');
+      }
 
       let profile = currentPlayerProfile;
       if (!profile || profile.user_id !== result.session.user.id) {
@@ -2049,7 +2053,7 @@
       return {
         authenticated: true,
         verified: true,
-        improved: result.data?.improved === true,
+        scoreStatus,
         username: profile.username
       };
     }
@@ -2060,28 +2064,17 @@
       const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
       if (sessionError) throw sessionError;
 
-      const [scoresResult, playerResult] = await Promise.all([
-        supabaseClient
+      const scoresResult = await supabaseClient
         .from('account_best_scores')
-        .select('id,time_ms,created_at,player_profiles(username)')
+        .select('id,player_id,time_ms,created_at,player_profiles(username)')
         .eq('maze_id', mazeId)
         .order('time_ms', { ascending: true })
         .order('created_at', { ascending: true })
         .order('id', { ascending: true })
-        .limit(100),
-        sessionData.session
-          ? supabaseClient
-            .from('account_best_scores')
-            .select('id,time_ms,created_at,player_profiles(username)')
-            .eq('maze_id', mazeId)
-            .eq('player_id', sessionData.session.user.id)
-            .maybeSingle()
-          : Promise.resolve({ data: null, error: null })
-      ]);
+        .limit(100);
 
       if (scoresResult.error) throw scoresResult.error;
       if (!Array.isArray(scoresResult.data)) throw new Error('Leaderboard response was not a list.');
-      if (playerResult.error) throw playerResult.error;
 
       const mapScore = row => {
         const profile = Array.isArray(row.player_profiles)
@@ -2089,28 +2082,21 @@
           : row.player_profiles;
         return {
           id: row.id,
+          playerId: row.player_id,
           driver: profile?.username || 'Driver',
           timeMs: row.time_ms,
           date: new Date(row.created_at).toLocaleDateString()
         };
       };
 
-      let playerScore = playerResult.data ? mapScore(playerResult.data) : null;
-      let playerRank = null;
-      if (playerScore) {
-        const { count, error } = await supabaseClient
-          .from('account_best_scores')
-          .select('id', { count: 'exact', head: true })
-          .eq('maze_id', mazeId)
-          .lt('time_ms', playerScore.timeMs);
-        if (error) throw error;
-        playerRank = (count || 0) + 1;
-      }
+      const records = scoresResult.data.map(mapScore);
+      const playerScore = sessionData.session
+        ? records.find(item => item.playerId === sessionData.session.user.id) || null
+        : null;
 
       return {
-        records: scoresResult.data.map(mapScore),
+        records,
         playerScore,
-        playerRank,
         isSignedIn: Boolean(sessionData.session)
       };
     }
@@ -6593,9 +6579,13 @@
             globalScoreStatus.textContent = `This run was saved on this device but could not be verified for the global leaderboard.${reason}`;
             return;
           }
-          globalScoreStatus.textContent = result.improved
-            ? `Best time saved for ${result.username}.`
-            : 'Your faster time is already saved on the global leaderboard.';
+          if (result.scoreStatus === 'saved') {
+            globalScoreStatus.textContent = `Top 100 time saved for ${result.username}.`;
+          } else if (result.scoreStatus === 'not_better') {
+            globalScoreStatus.textContent = 'Your saved Top 100 time is still faster.';
+          } else {
+            globalScoreStatus.textContent = 'Verified, but this time did not qualify for the Top 100 and was not saved online.';
+          }
         })
         .catch(async error => {
           console.error('Global leaderboard score submission failed:', error);
@@ -7347,7 +7337,7 @@
       const playerRankPanel = document.getElementById('leaderboard-player-rank');
       const scoreCount = document.getElementById('leaderboard-score-count');
       const requestId = ++leaderboardRenderRequestId;
-      playerRankPanel.innerHTML = `<div class="pit-card rounded-xl p-3 text-center text-[11px] text-[#9bb3d1]">Loading your score and rank...</div>`;
+      playerRankPanel.innerHTML = `<div class="pit-card rounded-xl p-3 text-center text-[11px] text-[#9bb3d1]">Checking your Top 100 score...</div>`;
       scoreCount.textContent = '';
       list.innerHTML = `<div class="text-center text-[#9bb3d1] py-6 text-xs">Loading global records...</div>`;
 
@@ -7360,7 +7350,7 @@
         if (requestId !== leaderboardRenderRequestId) return;
 
         const records = JSON.parse(localStorage.getItem(`tm_lb_${cfg.id}`) || '[]');
-        playerRankPanel.innerHTML = `<div class="pit-card rounded-xl p-3 text-center text-[11px] text-[#9bb3d1]">Your global rank is unavailable right now.</div>`;
+        playerRankPanel.innerHTML = `<div class="pit-card rounded-xl p-3 text-center text-[11px] text-[#9bb3d1]">Showing local records; your online Top 100 status is unavailable.</div>`;
         if (records.length === 0) {
           list.innerHTML = `<div class="text-center text-[#9bb3d1] py-6 text-xs">Could not load the global leaderboard. Check your connection and try again.</div>`;
           return;
@@ -7373,21 +7363,25 @@
 
       if (requestId !== leaderboardRenderRequestId) return;
 
-      const { records, playerScore, playerRank, isSignedIn } = leaderboard;
+      const { records, playerScore, isSignedIn } = leaderboard;
       if (usedLocalFallback) {
-        playerRankPanel.innerHTML = `<div class="pit-card rounded-xl p-3 text-center text-[11px] text-[#9bb3d1]">Your global rank is unavailable while offline.</div>`;
+        playerRankPanel.innerHTML = `<div class="pit-card rounded-xl p-3 text-center text-[11px] text-[#9bb3d1]">Your online Top 100 status is unavailable while offline.</div>`;
       } else if (!isSignedIn) {
-        playerRankPanel.innerHTML = `<div class="pit-card rounded-xl p-3 text-center text-[11px] text-[#9bb3d1]">Sign in to see your global rank and highlight your score.</div>`;
+        playerRankPanel.innerHTML = `<div class="pit-card rounded-xl p-3 text-center text-[11px] text-[#9bb3d1]">Sign in to see whether your score is in the Top 100.</div>`;
       } else if (!playerScore) {
-        playerRankPanel.innerHTML = `<div class="pit-card rounded-xl p-3 text-center text-[11px] text-[#9bb3d1]">You have not set a score on ${escapeHtml(cfg.name)} yet.</div>`;
+        playerRankPanel.innerHTML = `<div class="pit-card rounded-xl p-3 text-center text-[11px] text-[#9bb3d1]">You have no score stored in the Top 100 for ${escapeHtml(cfg.name)}. Scores outside the Top 100 are not saved online.</div>`;
       } else {
-        const isInTop100 = records.some(item => item.id === playerScore.id);
+        const playerIndex = records.findIndex(item => item.id === playerScore.id);
+        let playerRank = playerIndex + 1;
+        while (playerRank > 1 && records[playerRank - 2].timeMs === playerScore.timeMs) {
+          playerRank--;
+        }
         playerRankPanel.innerHTML = `
           <div class="rounded-xl border border-[#ffca28]/55 bg-[#ffca28]/10 p-3 flex items-center justify-between gap-3">
             <div class="min-w-0">
               <div class="text-[9px] uppercase tracking-wider text-[#ffca28] font-black">Your score</div>
               <div class="font-bold text-[#f1f6fc] text-xs truncate">${escapeHtml(playerScore.driver)}</div>
-              <div class="text-[9px] text-[#9bb3d1]">${isInTop100 ? 'In the top 100' : 'Outside the top 100'}</div>
+              <div class="text-[9px] text-[#9bb3d1]">In the Top 100</div>
             </div>
             <div class="text-right shrink-0">
               <div class="font-black text-[#ffca28] text-sm">Rank #${playerRank}</div>
@@ -7408,7 +7402,7 @@
       const recordsHtml = records.slice(0, 100).map((item, idx) => {
         if (idx === 0 || item.timeMs !== previousTimeMs) currentRank = idx + 1;
         previousTimeMs = item.timeMs;
-        const isCurrentPlayer = playerScore?.id === item.id;
+        const isCurrentPlayer = playerScore?.playerId === item.playerId;
         const rankColor = currentRank === 1
           ? 'text-[#ffca28]'
           : currentRank === 2
