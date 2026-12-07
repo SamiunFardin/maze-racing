@@ -1756,11 +1756,9 @@
       'In Night Drive, use your headlights to reveal the nearby route.'
     ];
 
-    let verifiedRaceRunId = null;
-    let verifiedRaceTrace = [];
-    let verifiedRaceInvalid = false;
-    let verifiedRaceFailureReason = '';
+    let activeVerifiedRace = null;
     let verifiedRaceSyncQueue = Promise.resolve();
+    let scoreSubmissionRequestId = 0;
     const VERIFIED_TRACE_INTERVAL_MS = 100;
     const VERIFIED_TRACE_MAX_POINTS = 25000;
     const PAUSED_RACE_SNAPSHOT_KEY = 'tm_paused_race_v1';
@@ -1797,53 +1795,50 @@
 
     async function startVerifiedRace(mazeId) {
       const result = await invokeScoreVerification({ action: 'start', maze_id: mazeId });
-      if (!result.authenticated) return false;
+      if (!result.authenticated) return null;
       if (typeof result.data?.run_id !== 'string') {
         throw new Error('The score verifier did not return a race session.');
       }
-      verifiedRaceRunId = result.data.run_id;
-      verifiedRaceTrace = [];
-      verifiedRaceInvalid = false;
-      verifiedRaceFailureReason = '';
-      return true;
+      return {
+        runId: result.data.run_id,
+        trace: [],
+        invalid: false,
+        failureReason: ''
+      };
     }
 
-    function queueVerifiedRaceAction(action, runId = verifiedRaceRunId) {
-      if (!runId) return Promise.resolve();
+    function queueVerifiedRaceAction(action, race = activeVerifiedRace) {
+      if (!race?.runId) return Promise.resolve();
       verifiedRaceSyncQueue = verifiedRaceSyncQueue.then(async () => {
-        const result = await invokeScoreVerification({ action, run_id: runId });
+        const result = await invokeScoreVerification({ action, run_id: race.runId });
         if (!result.authenticated) throw new Error('Your sign-in session ended during the race.');
       }).catch(async error => {
-        if (verifiedRaceRunId === runId) {
-          verifiedRaceInvalid = true;
-          verifiedRaceFailureReason = await getScoreVerificationErrorMessage(error);
-        }
+        race.invalid = true;
+        race.failureReason = await getScoreVerificationErrorMessage(error);
         console.error(`Verified race ${action} synchronization failed:`, error);
       });
       return verifiedRaceSyncQueue;
     }
 
     function recordVerifiedRaceTracePoint(force = false) {
-      if (tutorialPracticeActive || !verifiedRaceRunId || !gameActive || isPaused) return;
+      const race = activeVerifiedRace;
+      if (tutorialPracticeActive || !race?.runId || !gameActive || isPaused) return;
       const timeMs = Math.max(0, performance.now() - startTime - pausedTimeTotal);
-      const lastPoint = verifiedRaceTrace[verifiedRaceTrace.length - 1];
+      const lastPoint = race.trace[race.trace.length - 1];
       if (!force && lastPoint && timeMs - lastPoint.t_ms < VERIFIED_TRACE_INTERVAL_MS) return;
-      if (verifiedRaceTrace.length >= VERIFIED_TRACE_MAX_POINTS) {
-        verifiedRaceInvalid = true;
-        verifiedRaceFailureReason = 'The movement trace exceeded the verification limit.';
+      if (race.trace.length >= VERIFIED_TRACE_MAX_POINTS) {
+        race.invalid = true;
+        race.failureReason = 'The movement trace exceeded the verification limit.';
         return;
       }
-      verifiedRaceTrace.push({ x: car.x, y: car.y, t_ms: Math.round(timeMs) });
+      race.trace.push({ x: car.x, y: car.y, t_ms: Math.round(timeMs) });
     }
 
     function abandonVerifiedRace() {
-      const runId = verifiedRaceRunId;
-      verifiedRaceRunId = null;
-      verifiedRaceTrace = [];
-      verifiedRaceInvalid = false;
-      verifiedRaceFailureReason = '';
+      const race = activeVerifiedRace;
+      activeVerifiedRace = null;
       clearPausedRaceSnapshot();
-      if (runId) queueVerifiedRaceAction('abandon', runId);
+      if (race) queueVerifiedRaceAction('abandon', race);
     }
 
     function clearPausedRaceSnapshot() {
@@ -1869,10 +1864,10 @@
         trail: carTrailPath.slice(-MAX_SAVED_CAR_TRAIL_POINTS)
           .map(({ x, y }) => [x, y]),
         verified: {
-          runId: verifiedRaceRunId,
-          trace: verifiedRaceTrace,
-          invalid: verifiedRaceInvalid,
-          failureReason: verifiedRaceFailureReason
+          runId: activeVerifiedRace?.runId || null,
+          trace: activeVerifiedRace?.trace || [],
+          invalid: activeVerifiedRace?.invalid || false,
+          failureReason: activeVerifiedRace?.failureReason || ''
         }
       };
 
@@ -1968,12 +1963,14 @@
       car.isColliding = false;
       carTrailPath = restoredTrail;
       exhaustParticles = [];
-      verifiedRaceRunId = snapshot.verified.runId;
-      verifiedRaceTrace = snapshot.verified.trace;
-      verifiedRaceInvalid = snapshot.verified.invalid === true;
-      verifiedRaceFailureReason = typeof snapshot.verified.failureReason === 'string'
-        ? snapshot.verified.failureReason
-        : '';
+      activeVerifiedRace = {
+        runId: snapshot.verified.runId,
+        trace: snapshot.verified.trace,
+        invalid: snapshot.verified.invalid === true,
+        failureReason: typeof snapshot.verified.failureReason === 'string'
+          ? snapshot.verified.failureReason
+          : ''
+      };
       verifiedRaceSyncQueue = Promise.resolve();
       startTime = performance.now() - snapshot.elapsedMs;
       pausedTimeTotal = 0;
@@ -2000,13 +1997,14 @@
       renderWorld();
 
       const recoveryStatus = document.getElementById('pause-recovery-status');
-      if (verifiedRaceRunId) {
+      if (activeVerifiedRace?.runId) {
         recoveryStatus.textContent = 'Checking the saved leaderboard session…';
         recoveryStatus.classList.remove('hidden');
-        queueVerifiedRaceAction('pause', verifiedRaceRunId).then(() => {
+        const recoveredRace = activeVerifiedRace;
+        queueVerifiedRaceAction('pause', recoveredRace).then(() => {
           if (!gameActive || !isPaused) return;
-          if (verifiedRaceInvalid) {
-            recoveryStatus.textContent = `This race can continue, but its leaderboard result cannot be verified: ${verifiedRaceFailureReason}`;
+          if (recoveredRace.invalid) {
+            recoveryStatus.textContent = `This race can continue, but its leaderboard result cannot be verified: ${recoveredRace.failureReason}`;
             recoveryStatus.classList.remove('hidden');
           } else {
             recoveryStatus.textContent = '';
@@ -2015,30 +2013,30 @@
           savePausedRaceSnapshot();
         });
       } else {
-        recoveryStatus.textContent = verifiedRaceInvalid
-          ? `This race can continue, but its leaderboard result cannot be verified: ${verifiedRaceFailureReason}`
+        recoveryStatus.textContent = activeVerifiedRace?.invalid
+          ? `This race can continue, but its leaderboard result cannot be verified: ${activeVerifiedRace.failureReason}`
           : '';
-        recoveryStatus.classList.toggle('hidden', !verifiedRaceInvalid);
+        recoveryStatus.classList.toggle('hidden', !activeVerifiedRace?.invalid);
       }
       syncMenuBgAnimation();
       return true;
     }
 
-    async function submitGlobalScore() {
-      if (!verifiedRaceRunId || verifiedRaceInvalid) {
+    async function submitGlobalScore(race) {
+      if (!race?.runId || race.invalid) {
         return {
           authenticated: Boolean(currentAuthSession?.user),
           verified: false,
-          reason: verifiedRaceFailureReason || 'No verified race session was created.'
+          reason: race?.failureReason || 'No verified race session was created.'
         };
       }
-      const runId = verifiedRaceRunId;
-      const trace = verifiedRaceTrace.slice();
       await verifiedRaceSyncQueue;
-      if (verifiedRaceInvalid) throw new Error('The race session could not be synchronized for verification.');
-      const result = await invokeScoreVerification({ action: 'finish', run_id: runId, trace });
-      verifiedRaceRunId = null;
-      verifiedRaceTrace = [];
+      if (race.invalid) throw new Error('The race session could not be synchronized for verification.');
+      const result = await invokeScoreVerification({
+        action: 'finish',
+        run_id: race.runId,
+        trace: race.trace.slice()
+      });
       if (!result.authenticated) return { authenticated: false, verified: false };
 
       let profile = currentPlayerProfile;
@@ -4660,14 +4658,20 @@
         await verifiedRaceSyncQueue;
         if (countdownToken !== raceCountdownToken) return;
         try {
-          await startVerifiedRace(currentMaze.id);
-          if (countdownToken !== raceCountdownToken) abandonVerifiedRace();
+          const race = await startVerifiedRace(currentMaze.id);
+          if (countdownToken !== raceCountdownToken) {
+            if (race) queueVerifiedRaceAction('abandon', race);
+            return;
+          }
+          activeVerifiedRace = race;
         } catch (error) {
           if (countdownToken !== raceCountdownToken) return;
-          verifiedRaceRunId = null;
-          verifiedRaceTrace = [];
-          verifiedRaceInvalid = true;
-          verifiedRaceFailureReason = await getScoreVerificationErrorMessage(error);
+          activeVerifiedRace = {
+            runId: null,
+            trace: [],
+            invalid: true,
+            failureReason: await getScoreVerificationErrorMessage(error)
+          };
           console.error('Could not start a verified global leaderboard run:', error);
         }
       })();
@@ -4690,11 +4694,13 @@
             try {
               await verifiedRacePreparationPromise;
               if (countdownToken !== raceCountdownToken) return;
-              if (verifiedRaceRunId) await queueVerifiedRaceAction('resume');
+              if (activeVerifiedRace?.runId) await queueVerifiedRaceAction('resume', activeVerifiedRace);
             } catch (error) {
               if (countdownToken !== raceCountdownToken) return;
-              verifiedRaceInvalid = true;
-              verifiedRaceFailureReason = await getScoreVerificationErrorMessage(error);
+              if (activeVerifiedRace) {
+                activeVerifiedRace.invalid = true;
+                activeVerifiedRace.failureReason = await getScoreVerificationErrorMessage(error);
+              }
               console.error('Could not activate the verified race session:', error);
             }
             if (countdownToken !== raceCountdownToken) return;
@@ -6542,6 +6548,8 @@
       AudioEngine.playVictoryFanfare();
 
       const timeMs = elapsedTime;
+      const completedRace = activeVerifiedRace;
+      activeVerifiedRace = null;
 
       document.getElementById('victory-level-name').innerText = `${currentMaze.name}`;
       document.getElementById('victory-final-time').innerText = formatTime(timeMs);
@@ -6569,10 +6577,12 @@
 
       const globalScoreStatus = document.getElementById('victory-global-score-status');
       const accountButton = document.getElementById('victory-btn-account');
+      const submissionRequestId = ++scoreSubmissionRequestId;
       accountButton.classList.add('hidden');
       globalScoreStatus.textContent = 'Submitting to global leaderboard...';
-      submitGlobalScore()
+      submitGlobalScore(completedRace)
         .then(result => {
+          if (submissionRequestId !== scoreSubmissionRequestId) return;
           if (!result.authenticated) {
             globalScoreStatus.textContent = 'This guest record is saved only on this device. Sign in before your next run to save global scores.';
             accountButton.classList.remove('hidden');
@@ -6590,6 +6600,7 @@
         .catch(async error => {
           console.error('Global leaderboard score submission failed:', error);
           const reason = await getScoreVerificationErrorMessage(error);
+          if (submissionRequestId !== scoreSubmissionRequestId) return;
           globalScoreStatus.textContent = `Could not submit your global score. ${reason}`;
         });
 
