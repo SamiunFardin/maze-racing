@@ -1760,7 +1760,6 @@
     let verifiedRaceSyncQueue = Promise.resolve();
     let scoreSubmissionRequestId = 0;
     const VERIFIED_TRACE_INTERVAL_MS = 100;
-    const VERIFIED_TRACE_MAX_POINTS = 25000;
     const PAUSED_RACE_SNAPSHOT_KEY = 'tm_paused_race_v1';
     const MAX_SAVED_CAR_TRAIL_POINTS = 50000;
 
@@ -1825,11 +1824,11 @@
       if (tutorialPracticeActive || !race?.runId || !gameActive || isPaused) return;
       const timeMs = Math.max(0, performance.now() - startTime - pausedTimeTotal);
       const lastPoint = race.trace[race.trace.length - 1];
-      if (!force && lastPoint && timeMs - lastPoint.t_ms < VERIFIED_TRACE_INTERVAL_MS) return;
-      if (race.trace.length >= VERIFIED_TRACE_MAX_POINTS) {
-        race.invalid = true;
-        race.failureReason = 'The movement trace exceeded the verification limit.';
-        return;
+      if (!force && lastPoint) {
+        const dt = timeMs - lastPoint.t_ms;
+        if (dt < VERIFIED_TRACE_INTERVAL_MS) return;
+        // Skip redundant points when stationary to keep long-race traces compact
+        if (dt < 5000 && Math.hypot(car.x - lastPoint.x, car.y - lastPoint.y) < 0.5) return;
       }
       race.trace.push({ x: car.x, y: car.y, t_ms: Math.round(timeMs) });
     }
@@ -1901,7 +1900,7 @@
       const validLevel = Number.isSafeInteger(snapshot?.levelNum)
         && snapshot.levelNum >= 1 && snapshot.levelNum <= levelLimit;
       const validElapsed = Number.isFinite(snapshot?.elapsedMs)
-        && snapshot.elapsedMs >= 0 && snapshot.elapsedMs < 3600000;
+        && snapshot.elapsedMs >= 0;
       const validCar = snapshot?.car
         && Number.isFinite(snapshot.car.x)
         && Number.isFinite(snapshot.car.y)
@@ -1918,7 +1917,6 @@
           ));
       const validTrace = snapshot?.verified
         && Array.isArray(snapshot.verified.trace)
-        && snapshot.verified.trace.length <= VERIFIED_TRACE_MAX_POINTS
         && snapshot.verified.trace.every((point, index, trace) =>
           Number.isFinite(point?.x) && Number.isFinite(point?.y) &&
           Number.isFinite(point?.t_ms) && point.t_ms >= 0 &&

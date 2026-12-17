@@ -40,9 +40,7 @@ const admin = createClient(supabaseUrl, serviceRoleKey, {
 
 const RUNS_TABLE = "turbo_maze_verified_runs";
 const TILE_SIZE = 70;
-const MAX_TRACE_POINTS = 25_000;
-const MAX_BODY_BYTES = 1_500_000;
-const MAX_TIME_MS = 3_600_000;
+const STALE_RUN_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_SPEED_PX_PER_SECOND = 13 * 60;
 const MAX_SEGMENT_DISTANCE = 240;
 const TRACE_POSITION_TOLERANCE_PX = 2;
@@ -166,8 +164,8 @@ function isWalkableAt(maze: Maze, x: number, y: number): boolean {
 }
 
 function parseTrace(value: unknown): TracePoint[] {
-  if (!Array.isArray(value) || value.length < 2 || value.length > MAX_TRACE_POINTS) {
-    throw new RequestError(400, "Race trace is missing or exceeds the supported size.");
+  if (!Array.isArray(value) || value.length < 2) {
+    throw new RequestError(400, "Race trace is missing or invalid.");
   }
 
   return value.map((entry, index) => {
@@ -264,7 +262,7 @@ async function loadOwnedRun(runId: string, playerId: string) {
 async function startRun(playerId: string, mazeId: string): Promise<Response> {
   getMazeSpec(mazeId);
 
-  const staleBefore = new Date(Date.now() - MAX_TIME_MS - 60_000).toISOString();
+  const staleBefore = new Date(Date.now() - STALE_RUN_EXPIRY_MS).toISOString();
   const { error: expireError } = await admin
     .from(RUNS_TABLE)
     .update({ finished_at: new Date().toISOString() })
@@ -379,7 +377,7 @@ async function finishRun(
 
   const startedAtMs = Date.parse(run.started_at);
   const elapsedMs = Math.floor(Date.now() - startedAtMs - Number(run.paused_duration_ms));
-  if (!Number.isFinite(elapsedMs) || elapsedMs <= 0 || elapsedMs >= MAX_TIME_MS) {
+  if (!Number.isSafeInteger(elapsedMs) || elapsedMs <= 0 || elapsedMs > 2_147_483_647) {
     throw new RequestError(400, "Verified race time is outside the allowed range.");
   }
 
@@ -441,9 +439,6 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
   try {
     const rawBody = await request.text();
-    if (new TextEncoder().encode(rawBody).length > MAX_BODY_BYTES) {
-      throw new RequestError(413, "Race trace is too large.");
-    }
 
     let body: Record<string, unknown>;
     try {
