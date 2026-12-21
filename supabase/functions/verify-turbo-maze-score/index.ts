@@ -40,7 +40,6 @@ const admin = createClient(supabaseUrl, serviceRoleKey, {
 
 const RUNS_TABLE = "turbo_maze_verified_runs";
 const TILE_SIZE = 70;
-const STALE_RUN_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_SPEED_PX_PER_SECOND = 13 * 60;
 const MAX_SEGMENT_DISTANCE = 240;
 const TRACE_POSITION_TOLERANCE_PX = 2;
@@ -262,30 +261,16 @@ async function loadOwnedRun(runId: string, playerId: string) {
 async function startRun(playerId: string, mazeId: string): Promise<Response> {
   getMazeSpec(mazeId);
 
-  const staleBefore = new Date(Date.now() - STALE_RUN_EXPIRY_MS).toISOString();
-  const { error: expireError } = await admin
+  // Starting a new race abandons any previous unfinished run for this player.
+  const { error: cleanupError } = await admin
     .from(RUNS_TABLE)
-    .update({ finished_at: new Date().toISOString() })
+    .delete()
     .eq("player_id", playerId)
-    .is("finished_at", null)
-    .lt("started_at", staleBefore);
-  if (expireError) {
-    console.error("Could not expire abandoned race runs:", expireError);
+    .is("finished_at", null);
+  if (cleanupError) {
+    console.error("Could not clean up previous unfinished race runs:", cleanupError);
     throw new RequestError(500, "Could not start a verified race.");
   }
-
-  const { data: activeRun, error: activeError } = await admin
-    .from(RUNS_TABLE)
-    .select("id")
-    .eq("player_id", playerId)
-    .is("finished_at", null)
-    .limit(1)
-    .maybeSingle();
-  if (activeError) {
-    console.error("Could not check active race runs:", activeError);
-    throw new RequestError(500, "Could not start a verified race.");
-  }
-  if (activeRun) throw new RequestError(409, "Finish or abandon your active race before starting another.");
 
   const { data, error } = await admin
     .from(RUNS_TABLE)
@@ -313,11 +298,11 @@ async function startRun(playerId: string, mazeId: string): Promise<Response> {
     if (pauseError) console.error("Could not prepare verified race run:", pauseError);
     const { error: abandonError } = await admin
       .from(RUNS_TABLE)
-      .update({ finished_at: new Date().toISOString() })
+      .delete()
       .eq("id", data.id)
       .eq("player_id", playerId)
       .is("finished_at", null);
-    if (abandonError) console.error("Could not abandon unprepared race run:", abandonError);
+    if (abandonError) console.error("Could not remove unprepared race run:", abandonError);
     throw new RequestError(500, "Could not prepare a verified race.");
   }
 
@@ -418,7 +403,7 @@ async function finishRun(
 async function abandonRun(runId: string, playerId: string): Promise<Response> {
   const { error } = await admin
     .from(RUNS_TABLE)
-    .update({ finished_at: new Date().toISOString() })
+    .delete()
     .eq("id", runId)
     .eq("player_id", playerId)
     .is("finished_at", null);
