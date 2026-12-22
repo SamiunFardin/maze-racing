@@ -152,6 +152,82 @@
       box-shadow: 0 0 10px rgba(255, 202, 40, 0.45);
     }
 
+    /* Upgraded Main Menu Cards */
+    .menu-profile-banner {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(22, 42, 74, 0.96) 0%, rgba(11, 21, 38, 0.98) 60%, rgba(16, 30, 54, 0.96) 100%);
+      border: 1px solid rgba(96, 165, 250, 0.38);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(191, 219, 254, 0.16);
+    }
+    .menu-profile-banner::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 4px;
+      background: linear-gradient(180deg, #ffca28 0%, #3b82f6 100%);
+    }
+    .menu-profile-banner:hover {
+      border-color: rgba(255, 202, 40, 0.68);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65), 0 0 18px rgba(59, 130, 246, 0.22);
+    }
+    .menu-mode-card-std {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(125deg, rgba(245, 176, 0, 0.20) 0%, rgba(19, 36, 62, 0.96) 46%, rgba(10, 19, 34, 0.98) 100%);
+      border: 1px solid rgba(245, 176, 0, 0.62);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 236, 153, 0.18);
+    }
+    .menu-mode-card-std::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 5px;
+      background: linear-gradient(180deg, #ffe082 0%, #f59e0b 100%);
+    }
+    .menu-mode-card-std::after {
+      content: "";
+      position: absolute;
+      top: -30%;
+      right: -8%;
+      width: 140px;
+      height: 160%;
+      background: repeating-linear-gradient(-25deg, rgba(255, 202, 40, 0.045) 0 10px, transparent 10px 20px);
+      pointer-events: none;
+    }
+    .menu-mode-card-std:hover {
+      border-color: #ffd54f;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6), 0 0 20px rgba(245, 176, 0, 0.22);
+    }
+    .menu-mode-card-dark {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(125deg, rgba(37, 99, 235, 0.26) 0%, rgba(14, 27, 52, 0.96) 48%, rgba(6, 11, 20, 0.99) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.52);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(125, 211, 252, 0.16);
+    }
+    .menu-mode-card-dark::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 5px;
+      background: linear-gradient(180deg, #7dd3fc 0%, #2563eb 100%);
+    }
+    .menu-mode-card-dark::after {
+      content: "";
+      position: absolute;
+      top: -40%;
+      right: -10%;
+      width: 170px;
+      height: 180%;
+      background: radial-gradient(circle at center, rgba(56, 189, 248, 0.16) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .menu-mode-card-dark:hover {
+      border-color: #7dd3fc;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65), 0 0 20px rgba(56, 189, 248, 0.22);
+    }
+
     /* Animated Menu Maze Canvas */
     #menuBgMazeCanvas {
       position: fixed;
@@ -1172,8 +1248,8 @@
   </div>
 
   <!-- MAIN MENU OVERLAY -->
-  <div id="modal-menu" class="fixed inset-0 z-50 bg-[#070c14]/72 backdrop-blur-[3px] flex items-center justify-center p-4">
-    <div class="max-w-md w-full pit-panel rounded-2xl p-5 text-center space-y-4 max-h-[92vh] overflow-y-auto custom-scroll">
+  <div id="modal-menu" class="fixed inset-0 z-50 bg-[#070c14]/72 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-4">
+    <div class="max-w-lg w-full pit-panel rounded-2xl p-4 sm:p-5 text-center space-y-3.5 max-h-[92vh] overflow-y-auto custom-scroll">
       <div>
         <div class="turbo-title-badge">
           <div class="text-[10px] font-extrabold uppercase tracking-[0.34em] text-[#68a9f7] mb-0.5">Apex Labyrinth Racing</div>
@@ -1182,82 +1258,109 @@
           </h1>
           <div class="turbo-title-sub-accent"></div>
         </div>
-        <p class="text-[#9bb3d1] text-xs mt-2 tracking-wide font-medium">Precision Driving Through Every Turn.</p>
+        <p class="text-[#9bb3d1] text-xs mt-1.5 tracking-wide font-medium">Precision Driving Through Every Turn.</p>
       </div>
 
-      <!-- CLICKABLE DRIVER PROFILE CARD -->
-      <button id="menu-profile-card" type="button" class="w-full pit-card hover:border-[#3b7dd1]/80 rounded-xl p-3 flex items-center justify-between gap-3 text-left transition active:scale-[0.99] cursor-pointer">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-[#13253e] border border-[#3b7dd1]/45 flex items-center justify-center shrink-0">
-            <i class="fa-solid fa-user-astronaut text-[#68a9f7] text-base"></i>
+      <!-- LARGER HERO DRIVER PROFILE CARD -->
+      <button id="menu-profile-card" type="button" class="w-full menu-profile-banner rounded-2xl px-4 py-4 flex items-center justify-between gap-3 text-left transition transform active:scale-[0.99] cursor-pointer">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#1d3a66] to-[#0c1a30] border-2 border-[#60a5fa]/65 shadow-[0_0_14px_rgba(59,130,246,0.3)] flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-user-astronaut text-[#7dd3fc] text-xl"></i>
           </div>
           <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span id="menu-profile-name" class="font-bold text-[#f1f6fc] text-sm truncate">Guest Driver</span>
-              <span id="menu-profile-status" class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#1e4b85]/45 text-[#9bb3d1] font-bold shrink-0">Guest</span>
+            <div class="text-[9px] uppercase tracking-[0.2em] text-[#7dd3fc] font-extrabold">Driver Profile</div>
+            <div class="flex items-center gap-2 mt-0.5">
+              <span id="menu-profile-name" class="font-extrabold text-[#f1f6fc] text-base sm:text-lg truncate">Guest Driver</span>
+              <span id="menu-profile-status" class="text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#1e4b85]/55 text-[#9bb3d1] font-bold shrink-0">Guest</span>
             </div>
-            <div id="menu-trophy-rank" class="text-[10px] text-[#9bb3d1] mt-0.5 truncate">Tap to view profile & sign in</div>
+            <div id="menu-trophy-rank" class="text-[11px] font-semibold text-[#c7d7eb] mt-0.5 truncate">Tap to view profile &amp; sign in</div>
           </div>
         </div>
-        <div class="flex items-center gap-2.5 shrink-0">
-          <div class="text-right">
-            <div class="text-[9px] uppercase tracking-wider text-[#9bb3d1] font-bold">Trophies</div>
-            <div id="menu-trophy-total" class="font-black text-[#ffca28] text-base leading-tight">--</div>
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="px-3 py-2 rounded-xl bg-[#070c14]/75 border border-[#f5b000]/40 text-right shadow-inner">
+            <div class="text-[9px] uppercase tracking-wider text-[#9bb3d1] font-bold flex items-center justify-end gap-1">
+              <i class="fa-solid fa-award text-[#ffca28]"></i>
+              <span>Trophies</span>
+            </div>
+            <div id="menu-trophy-total" class="font-black text-[#ffca28] text-lg sm:text-xl leading-tight drop-shadow-[0_0_8px_rgba(255,202,40,0.35)]">--</div>
           </div>
-          <i class="fa-solid fa-chevron-right text-[#6d87a8] text-xs"></i>
+          <div class="flex flex-col items-center text-[#7dd3fc]">
+            <i class="fa-solid fa-chevron-right text-sm"></i>
+          </div>
         </div>
       </button>
 
-      <!-- TWO DIRECT GAME MODE CARDS -->
+      <!-- TWO HERO GAME MODE CARDS -->
       <div class="space-y-2.5">
-        <button id="menu-mode-standard" type="button" class="w-full p-3.5 rounded-xl border border-[#f5b000]/75 bg-gradient-to-r from-[#f5b000]/18 via-[#132238]/95 to-[#0b1524] hover:border-[#ffca28] flex items-center justify-between gap-3 text-left transition transform active:scale-[0.99] shadow-md">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-xl bg-[#f5b000] text-[#090e17] flex items-center justify-center shrink-0 shadow">
-              <i class="fa-solid fa-flag-checkered text-base"></i>
+        <button id="menu-mode-standard" type="button" class="w-full menu-mode-card-std rounded-xl px-4 py-3.5 flex items-center justify-between gap-3 text-left transition transform active:scale-[0.99]">
+          <div class="flex items-center gap-3.5 min-w-0 relative z-10">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#ffca28] to-[#d97706] text-[#090e17] flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(245,176,0,0.35)]">
+              <i class="fa-solid fa-flag-checkered text-lg"></i>
             </div>
             <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <span class="font-extrabold text-[#f1f6fc] text-sm sm:text-base">Standard</span>
-                <span id="menu-standard-level-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#f5b000]/20 text-[#ffca28] border border-[#f5b000]/45">Level 1</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-black italic uppercase tracking-wide text-[#f1f6fc] text-sm sm:text-base">Standard</span>
+                <span id="menu-standard-level-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#f5b000]/22 text-[#ffca28] border border-[#f5b000]/50">Level 1</span>
               </div>
-              <div class="text-[11px] text-[#c7d7eb] mt-0.5">Full maze visibility &amp; minimap</div>
+              <div class="text-[11px] text-[#d6e4f5] mt-0.5 font-medium">Full Map &amp; Minimap</div>
             </div>
           </div>
-          <span class="pit-btn-primary px-3 py-1.5 rounded-lg text-xs font-bold shrink-0">Play</span>
+          <span class="pit-btn-primary px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider shrink-0 relative z-10 flex items-center gap-1.5">
+            <span>Race</span>
+            <i class="fa-solid fa-play text-[10px]"></i>
+          </span>
         </button>
 
-        <button id="menu-mode-dark" type="button" class="w-full p-3.5 rounded-xl border border-[#38bdf8]/55 bg-gradient-to-r from-[#1e3a8a]/40 via-[#0f1d36]/95 to-[#070c14] hover:border-[#7dd3fc] flex items-center justify-between gap-3 text-left transition transform active:scale-[0.99] shadow-md">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-xl bg-[#1e40af] border border-[#60a5fa]/60 text-[#7dd3fc] flex items-center justify-center shrink-0 shadow">
-              <i class="fa-solid fa-moon text-base"></i>
+        <button id="menu-mode-dark" type="button" class="w-full menu-mode-card-dark rounded-xl px-4 py-3.5 flex items-center justify-between gap-3 text-left transition transform active:scale-[0.99]">
+          <div class="flex items-center gap-3.5 min-w-0 relative z-10">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#38bdf8] to-[#1d4ed8] text-[#f1f6fc] flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(37,99,235,0.45)]">
+              <i class="fa-solid fa-moon text-lg"></i>
             </div>
             <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <span class="font-extrabold text-[#f1f6fc] text-sm sm:text-base">Night Drive</span>
-                <span id="menu-dark-level-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#1d4ed8]/30 text-[#7dd3fc] border border-[#60a5fa]/40">Night Level 1</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-black italic uppercase tracking-wide text-[#f1f6fc] text-sm sm:text-base">Night Drive</span>
+                <span id="menu-dark-level-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#1d4ed8]/35 text-[#7dd3fc] border border-[#60a5fa]/45">Night Level 1</span>
               </div>
-              <div class="text-[11px] text-[#9bb3d1] mt-0.5">Headlights only • No minimap</div>
+              <div class="text-[11px] text-[#b8cde8] mt-0.5 font-medium">Headlights Only &bull; No Minimap</div>
             </div>
           </div>
-          <span class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1d4ed8] text-[#f1f6fc] border border-[#60a5fa]/50 shrink-0">Play</span>
+          <span class="px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider bg-gradient-to-b from-[#38bdf8] to-[#1d4ed8] text-[#f1f6fc] border border-[#7dd3fc]/55 shadow-[0_4px_12px_rgba(37,99,235,0.4)] shrink-0 relative z-10 flex items-center gap-1.5">
+            <span>Race</span>
+            <i class="fa-solid fa-play text-[10px]"></i>
+          </span>
         </button>
       </div>
 
+      <!-- UPGRADED UTILITY BUTTONS -->
       <div class="space-y-2.5 pt-1 border-t border-[#1e4b85]/35">
-        <button id="menu-btn-garage" class="w-full py-3 pit-btn-secondary font-bold rounded-xl flex items-center justify-center space-x-2 transition">
-          <i class="fa-solid fa-warehouse text-[#68a9f7]"></i>
-          <span>Car Garage &amp; Showroom</span>
+        <button id="menu-btn-garage" class="w-full px-3.5 py-2.5 pit-btn-secondary font-bold rounded-xl flex items-center justify-between gap-2 transition transform active:scale-[0.99]">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-8 h-8 rounded-lg bg-[#1e4b85]/55 border border-[#60a5fa]/40 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-warehouse text-[#68a9f7] text-sm"></i>
+            </span>
+            <span class="text-sm font-bold text-[#f1f6fc] truncate">Car Garage &amp; Showroom</span>
+          </div>
+          <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#070c14]/75 border border-[#3b7dd1]/35 text-[11px] text-[#d6e4f5] font-semibold shrink-0">
+            <span id="menu-garage-car-dot" class="w-2.5 h-2.5 rounded-full border border-white/40 inline-block" style="background-color: #1b4d8f;"></span>
+            <span id="menu-garage-car-name">Starter Buggy</span>
+          </span>
         </button>
 
-        <button id="menu-btn-leaderboard" class="w-full py-3 pit-btn-secondary font-bold rounded-xl flex items-center justify-center space-x-2 transition">
-          <i class="fa-solid fa-trophy text-[#ffca28]"></i>
-          <span>Global Leaderboard</span>
-        </button>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="menu-btn-leaderboard" class="px-3 py-2.5 pit-btn-secondary font-bold rounded-xl flex items-center justify-center gap-2 transition transform active:scale-[0.99]">
+            <span class="w-7 h-7 rounded-lg bg-[#f5b000]/18 border border-[#f5b000]/45 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-trophy text-[#ffca28] text-xs"></i>
+            </span>
+            <span class="text-xs sm:text-sm font-bold text-[#f1f6fc]">Leaderboard</span>
+          </button>
 
-        <button id="menu-btn-settings" class="w-full py-3 pit-btn-secondary font-bold rounded-xl flex items-center justify-center space-x-2 transition">
-          <i class="fa-solid fa-sliders text-[#d6e4f5]"></i>
-          <span>Settings</span>
-        </button>
+          <button id="menu-btn-settings" class="px-3 py-2.5 pit-btn-secondary font-bold rounded-xl flex items-center justify-center gap-2 transition transform active:scale-[0.99]">
+            <span class="w-7 h-7 rounded-lg bg-[#3b7dd1]/25 border border-[#60a5fa]/40 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-sliders text-[#93c5fd] text-xs"></i>
+            </span>
+            <span class="text-xs sm:text-sm font-bold text-[#f1f6fc]">Settings</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -2895,6 +2998,12 @@
       if (stdBar) stdBar.style.width = `${Math.min(100, Math.max(1, (stdLevel / 10100) * 100)).toFixed(2)}%`;
       if (darkText) darkText.textContent = `Level ${darkLevel.toLocaleString()} / 1,010`;
       if (darkBar) darkBar.style.width = `${Math.min(100, Math.max(1, (darkLevel / 1010) * 100)).toFixed(2)}%`;
+
+      const carDot = document.getElementById('menu-garage-car-dot');
+      const carName = document.getElementById('menu-garage-car-name');
+      const equippedModel = CAR_MODELS[garageConfig?.modelId] || CAR_MODELS.buggy;
+      if (carDot) carDot.style.backgroundColor = garageConfig?.color || '#1b4d8f';
+      if (carName) carName.textContent = equippedModel.name;
     }
 
     function updateAccountUI() {
@@ -3822,6 +3931,7 @@
 
     function saveGarageConfig() {
       localStorage.setItem('tm_garage_config', JSON.stringify(garageConfig));
+      updateMenuAndProfileSummary();
     }
 
     let playerSettings = {
