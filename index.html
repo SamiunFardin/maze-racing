@@ -1335,11 +1335,29 @@
         </button>
       </div>
 
+      <div id="campaign-continue-card" class="shrink-0"></div>
+
       <div class="flex gap-2 overflow-x-auto pb-2 border-b border-[#1e4b85]/45 shrink-0 custom-scroll" id="tier-tabs" style="touch-action: pan-x !important;"></div>
 
-      <div class="flex items-center justify-between bg-[#070c14]/95 px-3 py-2 rounded-xl border border-[#1e4b85]/45 shrink-0">
-        <span class="text-xs text-[#9bb3d1] font-bold" id="block-range-label">Select Range:</span>
-        <select id="level-block-select" class="bg-[#132238] border border-[#3b7dd1]/45 rounded-lg px-2 py-1 text-[#f1f6fc] text-xs font-bold focus:outline-none focus:border-[#f5b000]"></select>
+      <div class="bg-[#070c14]/95 px-3 py-2 rounded-xl border border-[#1e4b85]/45 shrink-0 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button id="btn-level-block-prev" type="button" title="Previous range" aria-label="Previous range" class="pit-btn-secondary px-2.5 py-1 rounded-lg text-xs font-bold disabled:opacity-35 disabled:cursor-not-allowed">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <select id="level-block-select" class="bg-[#132238] border border-[#3b7dd1]/45 rounded-lg px-2 py-1 text-[#f1f6fc] text-xs font-bold focus:outline-none focus:border-[#f5b000]"></select>
+            <button id="btn-level-block-next" type="button" title="Next range" aria-label="Next range" class="pit-btn-secondary px-2.5 py-1 rounded-lg text-xs font-bold disabled:opacity-35 disabled:cursor-not-allowed">
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="level-jump-input" type="number" min="1" inputmode="numeric" placeholder="Level #" class="w-24 bg-[#132238] border border-[#3b7dd1]/45 rounded-lg px-2 py-1 text-[#f1f6fc] text-xs font-bold placeholder-[#6d87a8] focus:outline-none focus:border-[#f5b000]">
+            <button id="btn-level-jump" type="button" class="pit-btn-secondary px-2.5 py-1 rounded-lg text-xs font-bold text-[#ffca28] hover:border-[#f5b000]/70">
+              Go
+            </button>
+          </div>
+        </div>
+        <div id="level-jump-feedback" class="hidden text-[11px] text-[#ffb84d] font-semibold"></div>
       </div>
 
       <div id="levels-container" class="space-y-2.5 overflow-y-auto custom-scroll pr-1 flex-1 min-h-0" style="touch-action: pan-y !important;"></div>
@@ -6832,9 +6850,7 @@
           return;
         }
 
-        renderTierTabs();
-        populateBlockSelector();
-        renderLevelSelector();
+        focusCampaignLevel(getMaxUnlockedLevel(activeGameMode));
         document.getElementById('modal-levels').classList.remove('hidden');
       });
 
@@ -7091,8 +7107,18 @@
       };
       document.getElementById('level-block-select').onchange = (e) => {
         selectedBlockStart = parseInt(e.target.value, 10);
+        updateLevelBlockNavButtons();
         renderLevelSelector();
       };
+      bindAction('btn-level-block-prev', () => stepLevelBlock(-1));
+      bindAction('btn-level-block-next', () => stepLevelBlock(1));
+      bindAction('btn-level-jump', () => jumpToCampaignLevel());
+      document.getElementById('level-jump-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          jumpToCampaignLevel();
+        }
+      });
     }
 
     function resetGarageStatsToDefault() {
@@ -7171,19 +7197,47 @@
       }
     }
 
+    function getUnlockedTiersForMode(mode = activeGameMode) {
+      const tiers = getTierCategoriesForMode(mode);
+      const maxUnlocked = getMaxUnlockedLevel(mode);
+      return tiers.filter((tier, idx) => idx === 0 || maxUnlocked >= tiers[idx - 1].min);
+    }
+
+    function renderContinueCampaignCard() {
+      const container = document.getElementById('campaign-continue-card');
+      if (!container) return;
+      const maxUnlocked = getMaxUnlockedLevel(activeGameMode);
+      const latestCfg = getMazeConfig(maxUnlocked, activeGameMode);
+      const pb = localStorage.getItem(`tm_pb_${latestCfg.id}`);
+
+      container.innerHTML = `
+        <div class="p-3 rounded-xl border border-[#f5b000]/65 bg-[#101e33]/95 flex justify-between items-center gap-3 shadow-md">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-[#f5b000] text-[#090e17]">Latest Unlocked</span>
+              <span class="font-bold text-[#f1f6fc] text-sm truncate">${latestCfg.name}</span>
+              <span class="text-[9px] bg-[#1e4b85]/55 text-[#7cb5fa] px-2 py-0.5 rounded border border-[#4b91e8]/40 font-mono">${latestCfg.size}x${latestCfg.size}</span>
+            </div>
+            <div class="text-[11px] text-[#9bb3d1] mt-1">${pb ? `Best Record: ${formatTime(parseFloat(pb))}` : 'Ready to race • Continue your campaign'}</div>
+          </div>
+          <button id="btn-continue-latest-level" type="button" class="pit-btn-primary px-3.5 py-2 rounded-lg text-xs font-bold shrink-0 flex items-center gap-1.5">
+            <i class="fa-solid fa-play"></i>
+            <span>Play</span>
+          </button>
+        </div>
+      `;
+      document.getElementById('btn-continue-latest-level').onclick = () => openPreRaceModal(latestCfg);
+    }
+
     function renderTierTabs() {
       const container = document.getElementById('tier-tabs');
-      const tiers = getTierCategoriesForMode(activeGameMode);
-      const maxUnlocked = getMaxUnlockedLevel(activeGameMode);
+      const unlockedTiers = getUnlockedTiersForMode(activeGameMode);
 
       document.getElementById('level-modal-header').innerHTML = activeGameMode === 'dark' 
         ? `<i class="fa-solid fa-moon text-[#68a9f7]"></i> Night Drive Campaign`
         : `<i class="fa-solid fa-layer-group text-[#ffca28]"></i> Campaign Levels`;
 
-      const unlockedTiers = tiers.filter((tier, idx) => {
-        if (idx === 0) return true;
-        return maxUnlocked >= tiers[idx - 1].min;
-      });
+      renderContinueCampaignCard();
 
       if (!unlockedTiers.some(t => t.key === selectedTierKey)) {
         selectedTierKey = unlockedTiers[0].key;
@@ -7204,16 +7258,110 @@
       if (tier) {
         selectedBlockStart = tier.min;
       }
+      setLevelJumpFeedback('');
       renderTierTabs();
       populateBlockSelector();
       renderLevelSelector();
     };
 
+    function updateLevelBlockNavButtons() {
+      const unlockedTiers = getUnlockedTiersForMode(activeGameMode);
+      const tierIdx = unlockedTiers.findIndex(t => t.key === selectedTierKey);
+      const tier = unlockedTiers[tierIdx] || unlockedTiers[0];
+      const step = activeGameMode === 'dark' ? 10 : 100;
+      const lastBlockInTier = tier.min + Math.floor((tier.max - tier.min) / step) * step;
+
+      const prevBtn = document.getElementById('btn-level-block-prev');
+      const nextBtn = document.getElementById('btn-level-block-next');
+      if (prevBtn) prevBtn.disabled = tierIdx <= 0 && selectedBlockStart <= tier.min;
+      if (nextBtn) nextBtn.disabled = tierIdx >= unlockedTiers.length - 1 && selectedBlockStart >= lastBlockInTier;
+    }
+
+    function stepLevelBlock(delta) {
+      const unlockedTiers = getUnlockedTiersForMode(activeGameMode);
+      const tierIdx = unlockedTiers.findIndex(t => t.key === selectedTierKey);
+      const currentTier = unlockedTiers[tierIdx] || unlockedTiers[0];
+      const step = activeGameMode === 'dark' ? 10 : 100;
+      const nextStart = selectedBlockStart + delta * step;
+
+      if (nextStart >= currentTier.min && nextStart <= currentTier.max) {
+        selectedBlockStart = nextStart;
+      } else if (delta < 0 && tierIdx > 0) {
+        const prevTier = unlockedTiers[tierIdx - 1];
+        selectedTierKey = prevTier.key;
+        selectedBlockStart = prevTier.min + Math.floor((prevTier.max - prevTier.min) / step) * step;
+      } else if (delta > 0 && tierIdx < unlockedTiers.length - 1) {
+        const nextTier = unlockedTiers[tierIdx + 1];
+        selectedTierKey = nextTier.key;
+        selectedBlockStart = nextTier.min;
+      } else {
+        return;
+      }
+
+      setLevelJumpFeedback('');
+      renderTierTabs();
+      populateBlockSelector();
+      renderLevelSelector();
+    }
+
+    function setLevelJumpFeedback(message) {
+      const feedback = document.getElementById('level-jump-feedback');
+      if (!feedback) return;
+      feedback.textContent = message;
+      feedback.classList.toggle('hidden', !message);
+    }
+
+    function focusCampaignLevel(levelNum, options = {}) {
+      const totalLevels = getTotalLevelsForMode(activeGameMode);
+      const clamped = Math.max(1, Math.min(totalLevels, levelNum));
+      const unlockedTiers = getUnlockedTiersForMode(activeGameMode);
+      const targetTier = unlockedTiers.find(t => clamped >= t.min && clamped <= t.max);
+      if (!targetTier) {
+        setLevelJumpFeedback(`Level ${clamped} is in a locked tier. Complete earlier tiers first.`);
+        return false;
+      }
+
+      const step = activeGameMode === 'dark' ? 10 : 100;
+      selectedTierKey = targetTier.key;
+      selectedBlockStart = targetTier.min + Math.floor((clamped - targetTier.min) / step) * step;
+
+      setLevelJumpFeedback('');
+      renderTierTabs();
+      populateBlockSelector();
+      renderLevelSelector();
+
+      requestAnimationFrame(() => {
+        const container = document.getElementById('levels-container');
+        const targetCard = container?.querySelector(`[data-level-num="${clamped}"]`);
+        if (targetCard) {
+          targetCard.scrollIntoView({ block: 'center', behavior: options.highlight ? 'smooth' : 'auto' });
+          if (options.highlight) {
+            targetCard.classList.add('ring-2', 'ring-[#ffca28]');
+            setTimeout(() => targetCard.classList.remove('ring-2', 'ring-[#ffca28]'), 1600);
+          }
+        }
+      });
+      return true;
+    }
+
+    function jumpToCampaignLevel() {
+      const input = document.getElementById('level-jump-input');
+      const totalLevels = getTotalLevelsForMode(activeGameMode);
+      const parsed = parseInt((input?.value || '').trim(), 10);
+      if (!Number.isFinite(parsed) || parsed < 1 || parsed > totalLevels) {
+        setLevelJumpFeedback(`Enter a level number between 1 and ${totalLevels}.`);
+        return;
+      }
+      focusCampaignLevel(parsed, { highlight: true });
+    }
+
     function populateBlockSelector() {
       const tiers = getTierCategoriesForMode(activeGameMode);
       const tier = tiers.find(t => t.key === selectedTierKey) || tiers[0];
       const select = document.getElementById('level-block-select');
-      
+      const jumpInput = document.getElementById('level-jump-input');
+      if (jumpInput) jumpInput.max = String(getTotalLevelsForMode(activeGameMode));
+
       const step = activeGameMode === 'dark' ? 10 : 100;
       let optionsHTML = '';
       for (let start = tier.min; start <= tier.max; start += step) {
@@ -7221,6 +7369,7 @@
         optionsHTML += `<option value="${start}" ${selectedBlockStart === start ? 'selected' : ''}>Levels ${start} - ${end}</option>`;
       }
       select.innerHTML = optionsHTML;
+      updateLevelBlockNavButtons();
     }
 
     function renderLevelSelector() {
@@ -7240,19 +7389,28 @@
       for (let i = selectedBlockStart; i <= blockEnd; i++) {
         const cfg = getMazeConfig(i, activeGameMode);
         const isUnlocked = cfg.levelNum <= maxUnlocked;
+        const isCurrentLatest = cfg.levelNum === maxUnlocked;
         const pb = localStorage.getItem(`tm_pb_${cfg.id}`);
         const card = document.createElement('div');
+        card.dataset.levelNum = String(cfg.levelNum);
         if (isUnlocked && !container.querySelector('#tutorial-first-unlocked-level')) {
           card.id = 'tutorial-first-unlocked-level';
         }
         
-        card.className = `p-3 rounded-xl border flex justify-between items-center transition ${isUnlocked ? 'pit-card hover:border-[#f5b000]/65 cursor-pointer active:scale-98' : 'bg-[#070c14]/75 border-[#183d6e]/30 opacity-60 cursor-not-allowed'}`;
+        card.className = `p-3 rounded-xl border flex justify-between items-center transition ${
+          isCurrentLatest
+            ? 'pit-card border-[#f5b000]/70 hover:border-[#ffca28] cursor-pointer active:scale-98'
+            : isUnlocked
+              ? 'pit-card hover:border-[#f5b000]/65 cursor-pointer active:scale-98'
+              : 'bg-[#070c14]/75 border-[#183d6e]/30 opacity-60 cursor-not-allowed'
+        }`;
         
         card.innerHTML = `
           <div>
             <div class="font-bold text-[#f1f6fc] text-xs sm:text-sm flex items-center space-x-2">
               <span>${cfg.name}</span>
               <span class="text-[9px] bg-[#1e4b85]/45 text-[#7cb5fa] px-2 py-0.5 rounded border border-[#4b91e8]/40 font-mono">${cfg.size}x${cfg.size}</span>
+              ${isCurrentLatest ? '<span class="text-[9px] bg-[#f5b000]/20 text-[#ffca28] px-2 py-0.5 rounded border border-[#f5b000]/50 font-bold">CURRENT</span>' : ''}
             </div>
             <div class="text-[10px] text-[#9bb3d1] mt-0.5">${isUnlocked ? (pb ? `Best Record: ${formatTime(parseFloat(pb))}` : 'Unlocked • No time recorded') : '🔒 Locked (Complete prior level)'}</div>
           </div>
