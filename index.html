@@ -1185,33 +1185,68 @@
         <p class="text-[#9bb3d1] text-xs mt-2 tracking-wide font-medium">Precision Driving Through Every Turn.</p>
       </div>
 
-      <!-- MODE SELECTION SWITCH -->
-      <div class="bg-[#070c14] p-1.5 rounded-xl border border-[#3b7dd1]/30 flex">
-        <button id="menu-tab-standard" class="w-1/2 py-2 rounded-lg text-xs font-bold transition bg-[#1e4b85] text-[#f1f6fc] shadow border border-[#4b91e8]/40">
-          ☀️ Standard
-        </button>
-        <button id="menu-tab-dark" class="w-1/2 py-2 rounded-lg text-xs font-bold transition text-[#9bb3d1] hover:text-[#f1f6fc]">
-          🌙 Night Drive
-        </button>
-      </div>
-
-      <div class="pit-card rounded-xl p-3 flex items-center justify-between gap-3 text-left">
-        <div>
-          <div class="text-[9px] uppercase tracking-wider text-[#9bb3d1] font-black">Your Global Trophies</div>
-          <div id="menu-trophy-rank" class="text-[10px] text-[#9bb3d1] mt-0.5">Loading trophy total...</div>
+      <!-- CLICKABLE DRIVER PROFILE CARD -->
+      <button id="menu-profile-card" type="button" class="w-full pit-card hover:border-[#3b7dd1]/80 rounded-xl p-3 flex items-center justify-between gap-3 text-left transition active:scale-[0.99] cursor-pointer">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-[#13253e] border border-[#3b7dd1]/45 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-user-astronaut text-[#68a9f7] text-base"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="menu-profile-name" class="font-bold text-[#f1f6fc] text-sm truncate">Guest Driver</span>
+              <span id="menu-profile-status" class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#1e4b85]/45 text-[#9bb3d1] font-bold shrink-0">Guest</span>
+            </div>
+            <div id="menu-trophy-rank" class="text-[10px] text-[#9bb3d1] mt-0.5 truncate">Tap to view profile & sign in</div>
+          </div>
         </div>
-        <div id="menu-trophy-total" class="font-black text-[#ffca28] text-lg shrink-0">--</div>
-      </div>
+        <div class="flex items-center gap-2.5 shrink-0">
+          <div class="text-right">
+            <div class="text-[9px] uppercase tracking-wider text-[#9bb3d1] font-bold">Trophies</div>
+            <div id="menu-trophy-total" class="font-black text-[#ffca28] text-base leading-tight">--</div>
+          </div>
+          <i class="fa-solid fa-chevron-right text-[#6d87a8] text-xs"></i>
+        </div>
+      </button>
 
+      <!-- TWO DIRECT GAME MODE CARDS -->
       <div class="space-y-2.5">
-        <button id="menu-btn-play" class="w-full py-3.5 pit-btn-primary font-bold rounded-xl flex items-center justify-center space-x-2 text-base transition transform active:scale-95">
-          <i class="fa-solid fa-flag-checkered"></i>
-          <span id="menu-play-btn-label">Standard Campaign</span>
+        <button id="menu-mode-standard" type="button" class="w-full p-3.5 rounded-xl border border-[#f5b000]/75 bg-gradient-to-r from-[#f5b000]/18 via-[#132238]/95 to-[#0b1524] hover:border-[#ffca28] flex items-center justify-between gap-3 text-left transition transform active:scale-[0.99] shadow-md">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-[#f5b000] text-[#090e17] flex items-center justify-center shrink-0 shadow">
+              <i class="fa-solid fa-flag-checkered text-base"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold text-[#f1f6fc] text-sm sm:text-base">Standard</span>
+                <span id="menu-standard-level-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#f5b000]/20 text-[#ffca28] border border-[#f5b000]/45">Level 1</span>
+              </div>
+              <div class="text-[11px] text-[#c7d7eb] mt-0.5">Full maze visibility &amp; minimap</div>
+            </div>
+          </div>
+          <span class="pit-btn-primary px-3 py-1.5 rounded-lg text-xs font-bold shrink-0">Play</span>
         </button>
 
+        <button id="menu-mode-dark" type="button" class="w-full p-3.5 rounded-xl border border-[#38bdf8]/55 bg-gradient-to-r from-[#1e3a8a]/40 via-[#0f1d36]/95 to-[#070c14] hover:border-[#7dd3fc] flex items-center justify-between gap-3 text-left transition transform active:scale-[0.99] shadow-md">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-[#1e40af] border border-[#60a5fa]/60 text-[#7dd3fc] flex items-center justify-center shrink-0 shadow">
+              <i class="fa-solid fa-moon text-base"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold text-[#f1f6fc] text-sm sm:text-base">Night Drive</span>
+                <span id="menu-dark-level-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#1d4ed8]/30 text-[#7dd3fc] border border-[#60a5fa]/40">Night Level 1</span>
+              </div>
+              <div class="text-[11px] text-[#9bb3d1] mt-0.5">Headlights only • No minimap</div>
+            </div>
+          </div>
+          <span class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1d4ed8] text-[#f1f6fc] border border-[#60a5fa]/50 shrink-0">Play</span>
+        </button>
+      </div>
+
+      <div class="space-y-2.5 pt-1 border-t border-[#1e4b85]/35">
         <button id="menu-btn-garage" class="w-full py-3 pit-btn-secondary font-bold rounded-xl flex items-center justify-center space-x-2 transition">
           <i class="fa-solid fa-warehouse text-[#68a9f7]"></i>
-          <span>Car Garage & Showroom</span>
+          <span>Car Garage &amp; Showroom</span>
         </button>
 
         <button id="menu-btn-leaderboard" class="w-full py-3 pit-btn-secondary font-bold rounded-xl flex items-center justify-center space-x-2 transition">
@@ -1219,19 +1254,9 @@
           <span>Global Leaderboard</span>
         </button>
 
-        <button id="menu-btn-trophy-leaderboard" class="w-full py-3 pit-btn-secondary font-bold rounded-xl flex items-center justify-center space-x-2 transition">
-          <i class="fa-solid fa-award text-[#ffca28]"></i>
-          <span>Trophy Leaderboard</span>
-        </button>
-
         <button id="menu-btn-settings" class="w-full py-3 pit-btn-secondary font-bold rounded-xl flex items-center justify-center space-x-2 transition">
           <i class="fa-solid fa-sliders text-[#d6e4f5]"></i>
           <span>Settings</span>
-        </button>
-
-        <button id="menu-btn-account" class="w-full py-3 pit-btn-secondary font-bold rounded-xl flex items-center justify-center space-x-2 transition">
-          <i class="fa-solid fa-user text-[#68a9f7]"></i>
-          <span id="menu-account-label">Account: Guest</span>
         </button>
       </div>
     </div>
@@ -1604,7 +1629,7 @@
   </div>
 
   <!-- GLOBAL TROPHY LEADERBOARD MODAL -->
-  <div id="modal-trophy-leaderboard" class="fixed inset-0 z-50 bg-[#070c14]/76 backdrop-blur-[3px] hidden flex items-center justify-center p-4">
+  <div id="modal-trophy-leaderboard" class="fixed inset-0 z-[110] bg-[#070c14]/76 backdrop-blur-[3px] hidden flex items-center justify-center p-4">
     <div class="max-w-md w-full pit-panel rounded-2xl p-5 space-y-4 max-h-[85vh] flex flex-col">
       <div class="flex justify-between items-center border-b border-[#1e4b85]/45 pb-2">
         <h2 class="text-lg font-bold text-[#f1f6fc] flex items-center gap-2">
@@ -1629,11 +1654,34 @@
     <div class="max-w-md w-full pit-panel rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto custom-scroll">
       <div class="flex justify-between items-center border-b border-[#1e4b85]/45 pb-2">
         <h2 class="text-lg font-bold text-[#f1f6fc] flex items-center gap-2">
-          <i class="fa-solid fa-user-shield text-[#68a9f7]"></i> Player Account
+          <i class="fa-solid fa-id-card text-[#68a9f7]"></i> Driver Profile
         </h2>
-        <button class="btn-close-modal text-[#9bb3d1] hover:text-[#f1f6fc] p-1" aria-label="Close account panel">
+        <button class="btn-close-modal text-[#9bb3d1] hover:text-[#f1f6fc] p-1" aria-label="Close profile panel">
           <i class="fa-solid fa-xmark text-lg"></i>
         </button>
+      </div>
+
+      <!-- CAMPAIGN PROGRESS SUMMARY -->
+      <div class="pit-card rounded-xl p-3 space-y-2.5">
+        <div class="text-[10px] uppercase tracking-wider text-[#9bb3d1] font-bold">Campaign Progress</div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span class="text-[#ffca28]"><i class="fa-solid fa-flag-checkered mr-1"></i>Standard</span>
+            <span id="profile-std-progress-text" class="text-[#f1f6fc] font-mono">Level 1 / 10,100</span>
+          </div>
+          <div class="w-full h-1.5 bg-[#070c14] rounded-full overflow-hidden border border-[#1e4b85]/40">
+            <div id="profile-std-progress-bar" class="h-full bg-[#f5b000]" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span class="text-[#7dd3fc]"><i class="fa-solid fa-moon mr-1"></i>Night Drive</span>
+            <span id="profile-dark-progress-text" class="text-[#f1f6fc] font-mono">Level 1 / 1,010</span>
+          </div>
+          <div class="w-full h-1.5 bg-[#070c14] rounded-full overflow-hidden border border-[#1e4b85]/40">
+            <div id="profile-dark-progress-bar" class="h-full bg-[#38bdf8]" style="width: 0%"></div>
+          </div>
+        </div>
       </div>
 
       <div id="account-signed-in-panel" class="hidden space-y-3">
@@ -1642,16 +1690,26 @@
           <div id="account-current-username" class="font-bold text-[#ffca28] text-lg"></div>
           <div id="account-current-email" class="text-[10px] text-[#9bb3d1]"></div>
         </div>
-        <div class="pit-card rounded-xl p-3 text-center">
-          <div class="text-[10px] uppercase tracking-wider text-[#9bb3d1] font-bold">Global Trophies</div>
-          <div id="account-trophy-total" class="font-black text-[#ffca28] text-xl">--</div>
-          <div id="account-trophy-rank" class="text-[10px] text-[#9bb3d1]">Loading trophy total...</div>
+        <div class="pit-card rounded-xl p-3 text-center space-y-2">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-[#9bb3d1] font-bold">Global Trophies</div>
+            <div id="account-trophy-total" class="font-black text-[#ffca28] text-xl">--</div>
+            <div id="account-trophy-rank" class="text-[10px] text-[#9bb3d1]">Loading trophy total...</div>
+          </div>
+          <button id="profile-btn-trophy-leaderboard" type="button" class="w-full py-2 pit-btn-secondary rounded-lg text-xs font-bold flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-award text-[#ffca28]"></i>
+            <span>View Trophy Leaderboard</span>
+          </button>
         </div>
         <button id="account-sign-out-button" class="w-full py-2.5 pit-btn-secondary font-bold rounded-xl text-sm">Sign Out</button>
       </div>
 
       <div id="account-auth-panel" class="space-y-3">
         <p class="text-[11px] text-[#9bb3d1]">Play as a guest, or sign in to save your best times under a unique username.</p>
+        <button id="profile-btn-trophy-leaderboard-guest" type="button" class="w-full py-2 pit-btn-secondary rounded-lg text-xs font-bold flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-award text-[#ffca28]"></i>
+          <span>View Trophy Leaderboard</span>
+        </button>
 
         <div id="account-auth-tabs" class="grid grid-cols-2 gap-2">
           <button type="button" id="account-tab-sign-in" class="py-2 pit-btn-primary rounded-lg text-xs font-bold">Sign In</button>
@@ -1724,8 +1782,8 @@
       {
         title: 'Choose a mode',
         scene: 'menu',
-        targets: ['menu-tab-standard', 'menu-btn-play'],
-        description: 'Standard shows the maze; Night Drive limits visibility. Choose a mode, then open Campaign.',
+        targets: ['menu-mode-standard', 'menu-mode-dark'],
+        description: 'Choose Standard for full maze visibility and minimap, or Night Drive for headlights-only racing.',
         tip: 'Progress and records are separate for each mode.'
       },
       {
@@ -1759,7 +1817,7 @@
       {
         title: 'Practice safely',
         scene: 'menu',
-        targets: ['menu-btn-play'],
+        targets: ['menu-mode-standard'],
         description: 'The short practice walkthrough points out the timer, minimap, controls, route, and pause menu.',
         tip: 'Practice has no score, campaign progress, or rewards.',
         practice: true
@@ -2820,16 +2878,46 @@
       renderCurrentPlayerTrophySummary();
     }
 
+    function updateMenuAndProfileSummary() {
+      const stdLevel = getMaxUnlockedLevel('standard');
+      const darkLevel = getMaxUnlockedLevel('dark');
+
+      const stdBadge = document.getElementById('menu-standard-level-badge');
+      const darkBadge = document.getElementById('menu-dark-level-badge');
+      if (stdBadge) stdBadge.textContent = `Level ${stdLevel}`;
+      if (darkBadge) darkBadge.textContent = `Night Level ${darkLevel}`;
+
+      const stdText = document.getElementById('profile-std-progress-text');
+      const stdBar = document.getElementById('profile-std-progress-bar');
+      const darkText = document.getElementById('profile-dark-progress-text');
+      const darkBar = document.getElementById('profile-dark-progress-bar');
+      if (stdText) stdText.textContent = `Level ${stdLevel.toLocaleString()} / 10,100`;
+      if (stdBar) stdBar.style.width = `${Math.min(100, Math.max(1, (stdLevel / 10100) * 100)).toFixed(2)}%`;
+      if (darkText) darkText.textContent = `Level ${darkLevel.toLocaleString()} / 1,010`;
+      if (darkBar) darkBar.style.width = `${Math.min(100, Math.max(1, (darkLevel / 1010) * 100)).toFixed(2)}%`;
+    }
+
     function updateAccountUI() {
       const hasAccount = Boolean(currentAuthSession?.user && currentPlayerProfile);
       const isPasswordReset = accountAuthMode === 'reset';
-      const accountLabel = document.getElementById('menu-account-label');
+      const profileNameEl = document.getElementById('menu-profile-name');
+      const profileStatusEl = document.getElementById('menu-profile-status');
 
-      accountLabel.textContent = currentPlayerProfile
-        ? `Account: ${currentPlayerProfile.username}`
-        : currentAuthSession?.user
-          ? 'Account: Loading...'
-          : 'Account: Guest';
+      if (profileNameEl && profileStatusEl) {
+        if (currentPlayerProfile) {
+          profileNameEl.textContent = currentPlayerProfile.username;
+          profileStatusEl.textContent = 'Signed In';
+          profileStatusEl.className = 'text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#166534]/50 text-[#86efac] font-bold shrink-0';
+        } else if (currentAuthSession?.user) {
+          profileNameEl.textContent = 'Loading...';
+          profileStatusEl.textContent = 'Syncing';
+          profileStatusEl.className = 'text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#1e4b85]/45 text-[#9bb3d1] font-bold shrink-0';
+        } else {
+          profileNameEl.textContent = playerSettings.playerName || 'Guest Driver';
+          profileStatusEl.textContent = 'Guest';
+          profileStatusEl.className = 'text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#1e4b85]/45 text-[#9bb3d1] font-bold shrink-0';
+        }
+      }
 
       document.getElementById('account-auth-panel').classList.toggle('hidden', hasAccount && !isPasswordReset);
       document.getElementById('account-signed-in-panel').classList.toggle('hidden', !hasAccount || isPasswordReset);
@@ -2841,6 +2929,7 @@
         document.getElementById('account-current-username').textContent = currentPlayerProfile.username;
         document.getElementById('account-current-email').textContent = currentAuthSession.user.email || '';
       }
+      updateMenuAndProfileSummary();
       renderCurrentPlayerTrophySummary();
     }
 
@@ -2875,6 +2964,7 @@
       } else {
         updateAccountUI();
       }
+      updateMenuAndProfileSummary();
       document.getElementById('modal-account').classList.remove('hidden');
       refreshCurrentPlayerTrophySummary();
       if (!supabaseClient) {
@@ -3580,6 +3670,7 @@
       
       if (completedLevelNum >= currentMax && completedLevelNum < totalLevels) {
         localStorage.setItem(key, (completedLevelNum + 1).toString());
+        updateMenuAndProfileSummary();
       }
     }
 
@@ -6841,18 +6932,19 @@
       bindAction('tutorial-start-practice', () => startTutorialPractice());
       bindAction('tutorial-exit-practice', () => endTutorialPractice(false));
 
-      bindAction('menu-tab-standard', () => setMenuGameMode('standard'));
-      bindAction('menu-tab-dark', () => setMenuGameMode('dark'));
-
-      bindAction('menu-btn-play', () => {
+      function openCampaignForMode(mode) {
         if (!currentAuthSession?.user && !playerSettings.playerName.trim()) {
           openSettingsModal(true);
           return;
         }
-
-        focusCampaignLevel(getMaxUnlockedLevel(activeGameMode));
+        setMenuGameMode(mode);
+        focusCampaignLevel(getMaxUnlockedLevel(mode));
         document.getElementById('modal-levels').classList.remove('hidden');
-      });
+      }
+
+      bindAction('menu-profile-card', () => openAccountModal());
+      bindAction('menu-mode-standard', () => openCampaignForMode('standard'));
+      bindAction('menu-mode-dark', () => openCampaignForMode('dark'));
 
       bindAction('menu-btn-garage', () => {
         renderGarageUI();
@@ -6869,7 +6961,14 @@
         startTutorial();
       });
 
-      bindAction('menu-btn-account', () => openAccountModal());
+      bindAction('profile-btn-trophy-leaderboard', () => {
+        document.getElementById('modal-trophy-leaderboard').classList.remove('hidden');
+        renderTrophyLeaderboard();
+      });
+      bindAction('profile-btn-trophy-leaderboard-guest', () => {
+        document.getElementById('modal-trophy-leaderboard').classList.remove('hidden');
+        renderTrophyLeaderboard();
+      });
       bindAction('victory-btn-account', () => openAccountModal());
       bindAction('account-tab-sign-in', () => setAccountAuthMode('sign-in'));
       bindAction('account-tab-sign-up', () => setAccountAuthMode('sign-up'));
@@ -6901,11 +7000,6 @@
         populateLeaderboardLevelOptions();
         renderLeaderboardUI();
         document.getElementById('modal-leaderboard').classList.remove('hidden');
-      });
-
-      bindAction('menu-btn-trophy-leaderboard', () => {
-        document.getElementById('modal-trophy-leaderboard').classList.remove('hidden');
-        renderTrophyLeaderboard();
       });
 
       bindAction('btn-back-menu', () => {
@@ -7133,18 +7227,9 @@
 
     function setMenuGameMode(mode) {
       activeGameMode = mode;
-      const isDark = mode === 'dark';
-      
-      const btnStd = document.getElementById('menu-tab-standard');
-      const btnDark = document.getElementById('menu-tab-dark');
-
-      btnStd.className = !isDark ? "w-1/2 py-2 rounded-lg text-xs font-bold transition bg-[#1e4b85] text-[#f1f6fc] shadow border border-[#4b91e8]/40" : "w-1/2 py-2 rounded-lg text-xs font-bold transition text-[#9bb3d1] hover:text-[#f1f6fc]";
-      btnDark.className = isDark ? "w-1/2 py-2 rounded-lg text-xs font-bold transition bg-[#1e4b85] text-[#f1f6fc] shadow border border-[#4b91e8]/40" : "w-1/2 py-2 rounded-lg text-xs font-bold transition text-[#9bb3d1] hover:text-[#f1f6fc]";
-
-      document.getElementById('menu-play-btn-label').innerText = isDark ? "Night Drive Campaign" : "Standard Campaign";
-      
       selectedTierKey = 't1';
       selectedBlockStart = 1;
+      updateMenuAndProfileSummary();
     }
 
     function selectSteerOption(mode) {
@@ -7195,6 +7280,7 @@
       } else {
         localStorage.removeItem('tm_player_name');
       }
+      updateAccountUI();
     }
 
     function getUnlockedTiersForMode(mode = activeGameMode) {
