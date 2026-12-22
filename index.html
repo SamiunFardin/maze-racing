@@ -153,23 +153,14 @@
     }
 
     /* Upgraded Main Menu Cards */
-    .menu-profile-banner {
-      position: relative;
-      overflow: hidden;
-      background: linear-gradient(135deg, rgba(22, 42, 74, 0.96) 0%, rgba(11, 21, 38, 0.98) 60%, rgba(16, 30, 54, 0.96) 100%);
-      border: 1px solid rgba(96, 165, 250, 0.38);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(191, 219, 254, 0.16);
+    .menu-profile-strip {
+      background: rgba(7, 13, 23, 0.72);
+      border: 1px solid rgba(59, 125, 209, 0.24);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
     }
-    .menu-profile-banner::before {
-      content: "";
-      position: absolute;
-      inset: 0 auto 0 0;
-      width: 4px;
-      background: linear-gradient(180deg, #ffca28 0%, #3b82f6 100%);
-    }
-    .menu-profile-banner:hover {
-      border-color: rgba(255, 202, 40, 0.68);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65), 0 0 18px rgba(59, 130, 246, 0.22);
+    .menu-profile-strip:hover {
+      background: rgba(13, 24, 42, 0.88);
+      border-color: rgba(96, 165, 250, 0.55);
     }
     .menu-mode-card-std {
       position: relative;
@@ -1249,7 +1240,24 @@
 
   <!-- MAIN MENU OVERLAY -->
   <div id="modal-menu" class="fixed inset-0 z-50 bg-[#070c14]/72 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-4">
-    <div class="max-w-lg w-full pit-panel rounded-2xl p-4 sm:p-5 text-center space-y-3.5 max-h-[92vh] overflow-y-auto custom-scroll">
+    <div class="max-w-lg w-full pit-panel rounded-2xl p-4 sm:p-5 text-center space-y-4 max-h-[92vh] overflow-y-auto custom-scroll">
+      <!-- COMPACT TOP PROFILE STRIP -->
+      <button id="menu-profile-card" type="button" class="w-full menu-profile-strip rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 text-left cursor-pointer">
+        <div class="flex items-center gap-2 min-w-0">
+          <i class="fa-solid fa-circle-user text-[#68a9f7] text-base shrink-0"></i>
+          <span id="menu-profile-name" class="font-bold text-[#f1f6fc] text-xs sm:text-sm truncate">Guest Driver</span>
+          <span class="text-[#4c6482] text-xs shrink-0">&bull;</span>
+          <span id="menu-trophy-rank" class="text-[11px] text-[#9bb3d1] truncate">Tap to sign in</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="inline-flex items-center gap-1 font-extrabold text-[#ffca28] text-xs sm:text-sm">
+            <i class="fa-solid fa-trophy text-[11px]"></i>
+            <span id="menu-trophy-total">--</span>
+          </span>
+          <i class="fa-solid fa-chevron-right text-[#6d87a8] text-[10px]"></i>
+        </div>
+      </button>
+
       <div>
         <div class="turbo-title-badge">
           <div class="text-[10px] font-extrabold uppercase tracking-[0.34em] text-[#68a9f7] mb-0.5">Apex Labyrinth Racing</div>
@@ -1261,103 +1269,68 @@
         <p class="text-[#9bb3d1] text-xs mt-1.5 tracking-wide font-medium">Precision Driving Through Every Turn.</p>
       </div>
 
-      <!-- LARGER HERO DRIVER PROFILE CARD -->
-      <button id="menu-profile-card" type="button" class="w-full menu-profile-banner rounded-2xl px-4 py-4 flex items-center justify-between gap-3 text-left transition transform active:scale-[0.99] cursor-pointer">
-        <div class="flex items-center gap-3.5 min-w-0">
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#1d3a66] to-[#0c1a30] border-2 border-[#60a5fa]/65 shadow-[0_0_14px_rgba(59,130,246,0.3)] flex items-center justify-center shrink-0">
-            <i class="fa-solid fa-user-astronaut text-[#7dd3fc] text-xl"></i>
-          </div>
-          <div class="min-w-0">
-            <div class="text-[9px] uppercase tracking-[0.2em] text-[#7dd3fc] font-extrabold">Driver Profile</div>
-            <div class="flex items-center gap-2 mt-0.5">
-              <span id="menu-profile-name" class="font-extrabold text-[#f1f6fc] text-base sm:text-lg truncate">Guest Driver</span>
-              <span id="menu-profile-status" class="text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#1e4b85]/55 text-[#9bb3d1] font-bold shrink-0">Guest</span>
-            </div>
-            <div id="menu-trophy-rank" class="text-[11px] font-semibold text-[#c7d7eb] mt-0.5 truncate">Tap to view profile &amp; sign in</div>
-          </div>
-        </div>
-        <div class="flex items-center gap-3 shrink-0">
-          <div class="px-3 py-2 rounded-xl bg-[#070c14]/75 border border-[#f5b000]/40 text-right shadow-inner">
-            <div class="text-[9px] uppercase tracking-wider text-[#9bb3d1] font-bold flex items-center justify-end gap-1">
-              <i class="fa-solid fa-award text-[#ffca28]"></i>
-              <span>Trophies</span>
-            </div>
-            <div id="menu-trophy-total" class="font-black text-[#ffca28] text-lg sm:text-xl leading-tight drop-shadow-[0_0_8px_rgba(255,202,40,0.35)]">--</div>
-          </div>
-          <div class="flex flex-col items-center text-[#7dd3fc]">
-            <i class="fa-solid fa-chevron-right text-sm"></i>
-          </div>
-        </div>
-      </button>
-
-      <!-- TWO HERO GAME MODE CARDS -->
-      <div class="space-y-2.5">
-        <button id="menu-mode-standard" type="button" class="w-full menu-mode-card-std rounded-xl px-4 py-3.5 flex items-center justify-between gap-3 text-left transition transform active:scale-[0.99]">
-          <div class="flex items-center gap-3.5 min-w-0 relative z-10">
-            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#ffca28] to-[#d97706] text-[#090e17] flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(245,176,0,0.35)]">
-              <i class="fa-solid fa-flag-checkered text-lg"></i>
-            </div>
-            <div class="min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-black italic uppercase tracking-wide text-[#f1f6fc] text-sm sm:text-base">Standard</span>
-                <span id="menu-standard-level-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#f5b000]/22 text-[#ffca28] border border-[#f5b000]/50">Level 1</span>
+      <!-- TWO SIDE-BY-SIDE HERO GAME MODE TILES -->
+      <div class="grid grid-cols-2 gap-3">
+        <button id="menu-mode-standard" type="button" class="menu-mode-card-std rounded-2xl p-3.5 flex flex-col justify-between text-left transition transform active:scale-[0.98] min-h-[146px]">
+          <div class="relative z-10 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#ffca28] to-[#d97706] text-[#090e17] flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(245,176,0,0.35)]">
+                <i class="fa-solid fa-flag-checkered text-base"></i>
               </div>
-              <div class="text-[11px] text-[#d6e4f5] mt-0.5 font-medium">Full Map &amp; Minimap</div>
+              <span id="menu-standard-level-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#f5b000]/22 text-[#ffca28] border border-[#f5b000]/50">Level 1</span>
+            </div>
+            <div>
+              <div class="font-black italic uppercase tracking-wide text-[#f1f6fc] text-sm sm:text-base">Standard</div>
+              <div class="text-[11px] text-[#c7d7eb] mt-0.5 leading-snug">Full Map &amp; Minimap</div>
             </div>
           </div>
-          <span class="pit-btn-primary px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider shrink-0 relative z-10 flex items-center gap-1.5">
-            <span>Race</span>
-            <i class="fa-solid fa-play text-[10px]"></i>
-          </span>
+          <div class="relative z-10 pt-3">
+            <span class="w-full pit-btn-primary py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
+              <span>Race</span>
+              <i class="fa-solid fa-play text-[10px]"></i>
+            </span>
+          </div>
         </button>
 
-        <button id="menu-mode-dark" type="button" class="w-full menu-mode-card-dark rounded-xl px-4 py-3.5 flex items-center justify-between gap-3 text-left transition transform active:scale-[0.99]">
-          <div class="flex items-center gap-3.5 min-w-0 relative z-10">
-            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#38bdf8] to-[#1d4ed8] text-[#f1f6fc] flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(37,99,235,0.45)]">
-              <i class="fa-solid fa-moon text-lg"></i>
-            </div>
-            <div class="min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-black italic uppercase tracking-wide text-[#f1f6fc] text-sm sm:text-base">Night Drive</span>
-                <span id="menu-dark-level-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#1d4ed8]/35 text-[#7dd3fc] border border-[#60a5fa]/45">Night Level 1</span>
+        <button id="menu-mode-dark" type="button" class="menu-mode-card-dark rounded-2xl p-3.5 flex flex-col justify-between text-left transition transform active:scale-[0.98] min-h-[146px]">
+          <div class="relative z-10 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#38bdf8] to-[#1d4ed8] text-[#f1f6fc] flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(37,99,235,0.45)]">
+                <i class="fa-solid fa-moon text-base"></i>
               </div>
-              <div class="text-[11px] text-[#b8cde8] mt-0.5 font-medium">Headlights Only &bull; No Minimap</div>
+              <span id="menu-dark-level-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#1d4ed8]/35 text-[#7dd3fc] border border-[#60a5fa]/45">Night Level 1</span>
+            </div>
+            <div>
+              <div class="font-black italic uppercase tracking-wide text-[#f1f6fc] text-sm sm:text-base">Night Drive</div>
+              <div class="text-[11px] text-[#b8cde8] mt-0.5 leading-snug">Headlights Only &bull; No Map</div>
             </div>
           </div>
-          <span class="px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider bg-gradient-to-b from-[#38bdf8] to-[#1d4ed8] text-[#f1f6fc] border border-[#7dd3fc]/55 shadow-[0_4px_12px_rgba(37,99,235,0.4)] shrink-0 relative z-10 flex items-center gap-1.5">
-            <span>Race</span>
-            <i class="fa-solid fa-play text-[10px]"></i>
-          </span>
+          <div class="relative z-10 pt-3">
+            <span class="w-full py-2 rounded-xl text-xs font-black uppercase tracking-wider bg-gradient-to-b from-[#38bdf8] to-[#1d4ed8] text-[#f1f6fc] border border-[#7dd3fc]/55 shadow-[0_4px_12px_rgba(37,99,235,0.4)] flex items-center justify-center gap-1.5">
+              <span>Race</span>
+              <i class="fa-solid fa-play text-[10px]"></i>
+            </span>
+          </div>
         </button>
       </div>
 
-      <!-- UPGRADED UTILITY BUTTONS -->
+      <!-- QUIET BOTTOM NAVIGATION -->
       <div class="space-y-2.5 pt-1 border-t border-[#1e4b85]/35">
-        <button id="menu-btn-garage" class="w-full px-3.5 py-2.5 pit-btn-secondary font-bold rounded-xl flex items-center justify-between gap-2 transition transform active:scale-[0.99]">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="w-8 h-8 rounded-lg bg-[#1e4b85]/55 border border-[#60a5fa]/40 flex items-center justify-center shrink-0">
-              <i class="fa-solid fa-warehouse text-[#68a9f7] text-sm"></i>
-            </span>
-            <span class="text-sm font-bold text-[#f1f6fc] truncate">Car Garage &amp; Showroom</span>
-          </div>
-          <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#070c14]/75 border border-[#3b7dd1]/35 text-[11px] text-[#d6e4f5] font-semibold shrink-0">
-            <span id="menu-garage-car-dot" class="w-2.5 h-2.5 rounded-full border border-white/40 inline-block" style="background-color: #1b4d8f;"></span>
-            <span id="menu-garage-car-name">Starter Buggy</span>
-          </span>
+        <button id="menu-btn-garage" class="w-full px-4 py-3 pit-btn-secondary font-bold rounded-xl flex items-center justify-center gap-2 transition transform active:scale-[0.99]">
+          <i class="fa-solid fa-warehouse text-[#68a9f7] text-sm"></i>
+          <span class="text-sm font-bold text-[#f1f6fc]">Car Garage &amp; Showroom</span>
+          <span class="text-[#4c6482] text-xs">&bull;</span>
+          <span id="menu-garage-car-name" class="text-xs font-medium text-[#9bb3d1]">Starter Buggy</span>
         </button>
 
         <div class="grid grid-cols-2 gap-2.5">
           <button id="menu-btn-leaderboard" class="px-3 py-2.5 pit-btn-secondary font-bold rounded-xl flex items-center justify-center gap-2 transition transform active:scale-[0.99]">
-            <span class="w-7 h-7 rounded-lg bg-[#f5b000]/18 border border-[#f5b000]/45 flex items-center justify-center shrink-0">
-              <i class="fa-solid fa-trophy text-[#ffca28] text-xs"></i>
-            </span>
+            <i class="fa-solid fa-trophy text-[#ffca28] text-xs"></i>
             <span class="text-xs sm:text-sm font-bold text-[#f1f6fc]">Leaderboard</span>
           </button>
 
           <button id="menu-btn-settings" class="px-3 py-2.5 pit-btn-secondary font-bold rounded-xl flex items-center justify-center gap-2 transition transform active:scale-[0.99]">
-            <span class="w-7 h-7 rounded-lg bg-[#3b7dd1]/25 border border-[#60a5fa]/40 flex items-center justify-center shrink-0">
-              <i class="fa-solid fa-sliders text-[#93c5fd] text-xs"></i>
-            </span>
+            <i class="fa-solid fa-sliders text-[#93c5fd] text-xs"></i>
             <span class="text-xs sm:text-sm font-bold text-[#f1f6fc]">Settings</span>
           </button>
         </div>
@@ -3012,19 +2985,13 @@
       const profileNameEl = document.getElementById('menu-profile-name');
       const profileStatusEl = document.getElementById('menu-profile-status');
 
-      if (profileNameEl && profileStatusEl) {
+      if (profileNameEl) {
         if (currentPlayerProfile) {
           profileNameEl.textContent = currentPlayerProfile.username;
-          profileStatusEl.textContent = 'Signed In';
-          profileStatusEl.className = 'text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#166534]/50 text-[#86efac] font-bold shrink-0';
         } else if (currentAuthSession?.user) {
           profileNameEl.textContent = 'Loading...';
-          profileStatusEl.textContent = 'Syncing';
-          profileStatusEl.className = 'text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#1e4b85]/45 text-[#9bb3d1] font-bold shrink-0';
         } else {
           profileNameEl.textContent = playerSettings.playerName || 'Guest Driver';
-          profileStatusEl.textContent = 'Guest';
-          profileStatusEl.className = 'text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#1e4b85]/45 text-[#9bb3d1] font-bold shrink-0';
         }
       }
 
