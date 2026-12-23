@@ -1836,22 +1836,6 @@
           <button id="account-forgot-password-button" type="button" class="w-full text-[10px] text-[#68a9f7] underline">Forgot password?</button>
         </form>
 
-        <form id="account-otp-form" class="hidden space-y-3">
-          <div class="pit-card rounded-xl p-3 space-y-1">
-            <div class="text-xs font-bold text-[#f1f6fc]">Verify your email</div>
-            <p class="text-[11px] text-[#9bb3d1]">Enter the 6-digit code sent to <span id="account-otp-email-label" class="text-[#ffca28] font-bold"></span>.</p>
-          </div>
-          <div>
-            <label for="account-otp-input" class="block text-[10px] uppercase text-[#9bb3d1] font-bold mb-1">6-Digit OTP Code</label>
-            <input id="account-otp-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required placeholder="Enter 6-digit code" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl px-3 py-2 text-center font-mono tracking-[0.25em] text-[#ffca28] text-sm font-bold focus:outline-none focus:border-[#ffca28]">
-          </div>
-          <button id="account-otp-submit-button" type="submit" class="w-full py-2.5 pit-btn-primary font-bold rounded-xl text-sm">Verify &amp; Create Account</button>
-          <div class="flex items-center justify-between text-[11px]">
-            <button type="button" id="account-otp-back-button" class="text-[#9bb3d1] hover:text-[#f1f6fc] underline">Back</button>
-            <button type="button" id="account-otp-resend-button" class="text-[#68a9f7] hover:text-[#93c5fd] underline">Resend Code</button>
-          </div>
-        </form>
-
         <form id="account-oauth-username-form" class="hidden space-y-3">
           <div class="pit-card rounded-xl p-3 space-y-1">
             <div class="text-xs font-bold text-[#ffca28]">Choose Your Unique Username</div>
@@ -3042,8 +3026,6 @@
       if (carName) carName.textContent = equippedModel.name;
     }
 
-    let pendingOtpEmail = '';
-
     function sanitizeUsernameCandidate(rawName) {
       return String(rawName || '')
         .trim()
@@ -3113,9 +3095,8 @@
     function updateAccountUI() {
       const hasAccount = Boolean(currentAuthSession?.user && currentPlayerProfile);
       const isPasswordReset = accountAuthMode === 'reset';
-      const isOtpMode = accountAuthMode === 'otp';
       const isOAuthUsername = accountAuthMode === 'oauth-username';
-      const showAuthMain = !isPasswordReset && !isOtpMode && !isOAuthUsername;
+      const showAuthMain = !isPasswordReset && !isOAuthUsername;
       const profileNameEl = document.getElementById('menu-profile-name');
 
       if (profileNameEl) {
@@ -3133,7 +3114,6 @@
       document.getElementById('account-google-row').classList.toggle('hidden', !showAuthMain);
       document.getElementById('account-auth-tabs').classList.toggle('hidden', !showAuthMain);
       document.getElementById('account-auth-form').classList.toggle('hidden', !showAuthMain);
-      document.getElementById('account-otp-form').classList.toggle('hidden', !isOtpMode);
       document.getElementById('account-oauth-username-form').classList.toggle('hidden', !isOAuthUsername);
       document.getElementById('account-password-reset-form').classList.toggle('hidden', !isPasswordReset);
 
@@ -3180,7 +3160,7 @@
     }
 
     function openAccountModal() {
-      if (accountAuthMode !== 'reset' && accountAuthMode !== 'otp' && accountAuthMode !== 'oauth-username' && !currentAuthSession?.user) {
+      if (accountAuthMode !== 'reset' && accountAuthMode !== 'oauth-username' && !currentAuthSession?.user) {
         setAccountAuthMode('sign-in');
       } else {
         updateAccountUI();
@@ -3252,7 +3232,7 @@
         document.getElementById('modal-account').classList.remove('hidden');
         return;
       }
-      if (accountAuthMode === 'oauth-username' || accountAuthMode === 'otp') {
+      if (accountAuthMode === 'oauth-username') {
         accountAuthMode = 'sign-in';
       }
       currentPlayerProfile = profile;
@@ -3353,11 +3333,8 @@
             document.getElementById('modal-account').classList.add('hidden');
             setAccountMessage('Account created and signed in.');
           } else {
-            pendingOtpEmail = email;
-            document.getElementById('account-otp-email-label').textContent = email;
-            document.getElementById('account-otp-input').value = '';
-            setAccountAuthMode('otp');
-            setAccountMessage('6-digit OTP sent. Check your email and enter the code above.');
+            setAccountAuthMode('sign-in');
+            setAccountMessage('Account created. You can now sign in.');
           }
         } else {
           const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
@@ -3370,55 +3347,6 @@
         setAccountMessage(error.message || 'Account request failed. Please try again.', 'error');
       } finally {
         submitButton.disabled = false;
-      }
-    }
-
-    async function handleOtpSubmit(event) {
-      event.preventDefault();
-      if (!supabaseClient || !pendingOtpEmail) return;
-      const otpInput = document.getElementById('account-otp-input');
-      const submitBtn = document.getElementById('account-otp-submit-button');
-      const token = otpInput.value.trim();
-      if (!/^\d{6,8}$/.test(token)) {
-        setAccountMessage('Enter the 6-digit code from your email.', 'error');
-        return;
-      }
-      submitBtn.disabled = true;
-      setAccountMessage('Verifying code...');
-      try {
-        const { data, error } = await supabaseClient.auth.verifyOtp({
-          email: pendingOtpEmail,
-          token,
-          type: 'signup'
-        });
-        if (error) throw error;
-        if (data.session) {
-          await syncPlayerAuthState(data.session);
-        }
-        pendingOtpEmail = '';
-        document.getElementById('modal-account').classList.add('hidden');
-        setAccountMessage('Account verified and signed in.');
-      } catch (error) {
-        console.error('OTP verification failed:', error);
-        setAccountMessage(error.message || 'Invalid or expired code. Try again.', 'error');
-      } finally {
-        submitBtn.disabled = false;
-      }
-    }
-
-    async function resendSignupOtp() {
-      if (!supabaseClient || !pendingOtpEmail) return;
-      setAccountMessage('Sending a new code...');
-      try {
-        const { error } = await supabaseClient.auth.resend({
-          type: 'signup',
-          email: pendingOtpEmail
-        });
-        if (error) throw error;
-        setAccountMessage('New code sent. Check your email.');
-      } catch (error) {
-        console.error('OTP resend failed:', error);
-        setAccountMessage(error.message || 'Could not resend code.', 'error');
       }
     }
 
@@ -7335,8 +7263,6 @@
       bindAction('account-tab-sign-in', () => setAccountAuthMode('sign-in'));
       bindAction('account-tab-sign-up', () => setAccountAuthMode('sign-up'));
       bindAction('account-google-button', () => handleGoogleSignIn());
-      bindAction('account-otp-back-button', () => setAccountAuthMode('sign-up'));
-      bindAction('account-otp-resend-button', () => resendSignupOtp());
       bindAction('account-oauth-sign-out-button', async () => {
         if (!supabaseClient) return;
         await supabaseClient.auth.signOut();
@@ -7367,7 +7293,6 @@
         }
       });
       document.getElementById('account-auth-form').addEventListener('submit', handleAccountFormSubmit);
-      document.getElementById('account-otp-form').addEventListener('submit', handleOtpSubmit);
       document.getElementById('account-oauth-username-form').addEventListener('submit', handleOAuthUsernameSubmit);
       document.getElementById('account-password-reset-form').addEventListener('submit', handlePasswordResetSubmit);
       setAccountAuthMode('sign-in');
