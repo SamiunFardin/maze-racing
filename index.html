@@ -1792,10 +1792,23 @@
           <button type="button" id="account-tab-sign-up" class="py-2 pit-btn-secondary rounded-lg text-xs font-bold">Create Account</button>
         </div>
 
+        <div id="account-google-row" class="space-y-2.5">
+          <button type="button" id="account-google-button" class="w-full py-2.5 px-3 rounded-xl bg-[#f1f6fc] hover:bg-white text-[#0b1322] font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow">
+            <i class="fa-brands fa-google text-[#ea4335] text-sm"></i>
+            <span>Continue with Google</span>
+          </button>
+          <div class="flex items-center gap-2 text-[10px] uppercase tracking-wider text-[#6d87a8] font-bold">
+            <div class="h-px bg-[#1e4b85]/50 flex-1"></div>
+            <span>or with email</span>
+            <div class="h-px bg-[#1e4b85]/50 flex-1"></div>
+          </div>
+        </div>
+
         <form id="account-auth-form" class="space-y-3">
           <div id="account-username-row" class="hidden">
             <label for="account-username-input" class="block text-[10px] uppercase text-[#9bb3d1] font-bold mb-1">Unique Username</label>
             <input id="account-username-input" type="text" minlength="3" maxlength="14" autocomplete="username" pattern="[A-Za-z0-9_]+" placeholder="3-14 letters, numbers, or _" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl px-3 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
+            <p id="account-username-status" class="text-[10px] text-[#9bb3d1] mt-1 hidden" aria-live="polite"></p>
           </div>
           <div>
             <label for="account-email-input" class="block text-[10px] uppercase text-[#9bb3d1] font-bold mb-1">Email</label>
@@ -1803,25 +1816,75 @@
           </div>
           <div>
             <label for="account-password-input" class="block text-[10px] uppercase text-[#9bb3d1] font-bold mb-1">Password</label>
-            <input id="account-password-input" type="password" minlength="8" required autocomplete="current-password" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl px-3 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
+            <div class="relative">
+              <input id="account-password-input" type="password" minlength="8" required autocomplete="current-password" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl pl-3 pr-9 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
+              <button type="button" class="toggle-password-btn absolute inset-y-0 right-0 px-2.5 text-[#9bb3d1] hover:text-[#f1f6fc]" data-target="account-password-input" aria-label="Show password">
+                <i class="fa-solid fa-eye text-xs"></i>
+              </button>
+            </div>
           </div>
           <div id="account-confirm-password-row" class="hidden">
             <label for="account-confirm-password-input" class="block text-[10px] uppercase text-[#9bb3d1] font-bold mb-1">Confirm Password</label>
-            <input id="account-confirm-password-input" type="password" minlength="8" autocomplete="new-password" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl px-3 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
+            <div class="relative">
+              <input id="account-confirm-password-input" type="password" minlength="8" autocomplete="new-password" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl pl-3 pr-9 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
+              <button type="button" class="toggle-password-btn absolute inset-y-0 right-0 px-2.5 text-[#9bb3d1] hover:text-[#f1f6fc]" data-target="account-confirm-password-input" aria-label="Show confirm password">
+                <i class="fa-solid fa-eye text-xs"></i>
+              </button>
+            </div>
           </div>
           <button id="account-submit-button" type="submit" class="w-full py-2.5 pit-btn-primary font-bold rounded-xl text-sm">Sign In</button>
           <button id="account-forgot-password-button" type="button" class="w-full text-[10px] text-[#68a9f7] underline">Forgot password?</button>
+        </form>
+
+        <form id="account-otp-form" class="hidden space-y-3">
+          <div class="pit-card rounded-xl p-3 space-y-1">
+            <div class="text-xs font-bold text-[#f1f6fc]">Verify your email</div>
+            <p class="text-[11px] text-[#9bb3d1]">Enter the 6-digit code sent to <span id="account-otp-email-label" class="text-[#ffca28] font-bold"></span>.</p>
+          </div>
+          <div>
+            <label for="account-otp-input" class="block text-[10px] uppercase text-[#9bb3d1] font-bold mb-1">6-Digit OTP Code</label>
+            <input id="account-otp-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required placeholder="Enter 6-digit code" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl px-3 py-2 text-center font-mono tracking-[0.25em] text-[#ffca28] text-sm font-bold focus:outline-none focus:border-[#ffca28]">
+          </div>
+          <button id="account-otp-submit-button" type="submit" class="w-full py-2.5 pit-btn-primary font-bold rounded-xl text-sm">Verify &amp; Create Account</button>
+          <div class="flex items-center justify-between text-[11px]">
+            <button type="button" id="account-otp-back-button" class="text-[#9bb3d1] hover:text-[#f1f6fc] underline">Back</button>
+            <button type="button" id="account-otp-resend-button" class="text-[#68a9f7] hover:text-[#93c5fd] underline">Resend Code</button>
+          </div>
+        </form>
+
+        <form id="account-oauth-username-form" class="hidden space-y-3">
+          <div class="pit-card rounded-xl p-3 space-y-1">
+            <div class="text-xs font-bold text-[#ffca28]">Choose Your Unique Username</div>
+            <p class="text-[11px] text-[#9bb3d1]">You're signed in with Google! Confirm or edit your driver name to finish.</p>
+          </div>
+          <div>
+            <label for="account-oauth-username-input" class="block text-[10px] uppercase text-[#9bb3d1] font-bold mb-1">Unique Username</label>
+            <input id="account-oauth-username-input" type="text" minlength="3" maxlength="14" required autocomplete="username" pattern="[A-Za-z0-9_]+" placeholder="3-14 letters, numbers, or _" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl px-3 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
+            <p id="account-oauth-username-status" class="text-[10px] text-[#9bb3d1] mt-1 hidden" aria-live="polite"></p>
+          </div>
+          <button id="account-oauth-username-submit" type="submit" class="w-full py-2.5 pit-btn-primary font-bold rounded-xl text-sm">Save &amp; Continue</button>
+          <button type="button" id="account-oauth-sign-out-button" class="w-full text-[11px] text-[#9bb3d1] hover:text-[#f1f6fc] underline">Use a different account</button>
         </form>
 
         <form id="account-password-reset-form" class="hidden space-y-3">
           <p class="text-[11px] text-[#9bb3d1]">Choose a new password for your account.</p>
           <div>
             <label for="account-new-password-input" class="block text-[10px] uppercase text-[#9bb3d1] font-bold mb-1">New Password</label>
-            <input id="account-new-password-input" type="password" minlength="8" required autocomplete="new-password" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl px-3 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
+            <div class="relative">
+              <input id="account-new-password-input" type="password" minlength="8" required autocomplete="new-password" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl pl-3 pr-9 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
+              <button type="button" class="toggle-password-btn absolute inset-y-0 right-0 px-2.5 text-[#9bb3d1] hover:text-[#f1f6fc]" data-target="account-new-password-input" aria-label="Show new password">
+                <i class="fa-solid fa-eye text-xs"></i>
+              </button>
+            </div>
           </div>
           <div>
             <label for="account-new-password-confirm-input" class="block text-[10px] uppercase text-[#9bb3d1] font-bold mb-1">Confirm New Password</label>
-            <input id="account-new-password-confirm-input" type="password" minlength="8" required autocomplete="new-password" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl px-3 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
+            <div class="relative">
+              <input id="account-new-password-confirm-input" type="password" minlength="8" required autocomplete="new-password" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl pl-3 pr-9 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
+              <button type="button" class="toggle-password-btn absolute inset-y-0 right-0 px-2.5 text-[#9bb3d1] hover:text-[#f1f6fc]" data-target="account-new-password-confirm-input" aria-label="Show confirm new password">
+                <i class="fa-solid fa-eye text-xs"></i>
+              </button>
+            </div>
           </div>
           <button type="submit" class="w-full py-2.5 pit-btn-primary font-bold rounded-xl text-sm">Update Password</button>
         </form>
@@ -2979,26 +3042,99 @@
       if (carName) carName.textContent = equippedModel.name;
     }
 
+    let pendingOtpEmail = '';
+
+    function sanitizeUsernameCandidate(rawName) {
+      return String(rawName || '')
+        .trim()
+        .replace(/\s+/g, '_')
+        .replace(/[^A-Za-z0-9_]/g, '')
+        .slice(0, 14);
+    }
+
+    function attachLiveUsernameCheck(inputId, statusId) {
+      const input = document.getElementById(inputId);
+      const statusEl = document.getElementById(statusId);
+      if (!input || !statusEl) return () => {};
+
+      let timerId = null;
+      let checkSeq = 0;
+
+      const runCheck = async () => {
+        const val = input.value.trim();
+        const seq = ++checkSeq;
+        if (!val) {
+          statusEl.textContent = '';
+          statusEl.classList.add('hidden');
+          return;
+        }
+        if (!/^[A-Za-z0-9_]{3,14}$/.test(val)) {
+          statusEl.textContent = 'Use 3-14 letters, numbers, or underscores (_).';
+          statusEl.className = 'text-[10px] text-[#ff8a80] mt-1';
+          return;
+        }
+        if (!supabaseClient) {
+          statusEl.textContent = '';
+          statusEl.classList.add('hidden');
+          return;
+        }
+
+        statusEl.textContent = 'Checking availability...';
+        statusEl.className = 'text-[10px] text-[#9bb3d1] mt-1';
+        try {
+          const { data: available, error } = await supabaseClient.rpc(
+            'is_turbo_maze_username_available',
+            { p_username: val }
+          );
+          if (seq !== checkSeq || input.value.trim() !== val) return;
+          if (error) throw error;
+          if (available) {
+            statusEl.textContent = 'Available ✓';
+            statusEl.className = 'text-[10px] text-[#86efac] font-semibold mt-1';
+          } else {
+            statusEl.textContent = 'Username is already taken.';
+            statusEl.className = 'text-[10px] text-[#ff8a80] mt-1';
+          }
+        } catch {
+          if (seq !== checkSeq) return;
+          statusEl.textContent = '';
+          statusEl.classList.add('hidden');
+        }
+      };
+
+      input.addEventListener('input', () => {
+        if (timerId) clearTimeout(timerId);
+        timerId = setTimeout(runCheck, 350);
+      });
+
+      return runCheck;
+    }
+
     function updateAccountUI() {
       const hasAccount = Boolean(currentAuthSession?.user && currentPlayerProfile);
       const isPasswordReset = accountAuthMode === 'reset';
+      const isOtpMode = accountAuthMode === 'otp';
+      const isOAuthUsername = accountAuthMode === 'oauth-username';
+      const showAuthMain = !isPasswordReset && !isOtpMode && !isOAuthUsername;
       const profileNameEl = document.getElementById('menu-profile-name');
-      const profileStatusEl = document.getElementById('menu-profile-status');
 
       if (profileNameEl) {
         if (currentPlayerProfile) {
           profileNameEl.textContent = currentPlayerProfile.username;
         } else if (currentAuthSession?.user) {
-          profileNameEl.textContent = 'Loading...';
+          profileNameEl.textContent = 'Setup Needed';
         } else {
           profileNameEl.textContent = playerSettings.playerName || 'Guest Driver';
         }
       }
 
-      document.getElementById('account-auth-panel').classList.toggle('hidden', hasAccount && !isPasswordReset);
-      document.getElementById('account-signed-in-panel').classList.toggle('hidden', !hasAccount || isPasswordReset);
-      document.getElementById('account-auth-tabs').classList.toggle('hidden', isPasswordReset);
-      document.getElementById('account-auth-form').classList.toggle('hidden', isPasswordReset);
+      document.getElementById('account-auth-panel').classList.toggle('hidden', hasAccount && showAuthMain);
+      document.getElementById('account-signed-in-panel').classList.toggle('hidden', !hasAccount || !showAuthMain);
+      document.getElementById('account-google-row').classList.toggle('hidden', !showAuthMain);
+      document.getElementById('account-auth-tabs').classList.toggle('hidden', !showAuthMain);
+      document.getElementById('account-auth-form').classList.toggle('hidden', !showAuthMain);
+      document.getElementById('account-otp-form').classList.toggle('hidden', !isOtpMode);
+      document.getElementById('account-oauth-username-form').classList.toggle('hidden', !isOAuthUsername);
       document.getElementById('account-password-reset-form').classList.toggle('hidden', !isPasswordReset);
 
       if (hasAccount) {
@@ -3030,12 +3166,21 @@
       document.getElementById('account-tab-sign-up').className = isSignUp
         ? 'py-2 pit-btn-primary rounded-lg text-xs font-bold'
         : 'py-2 pit-btn-secondary rounded-lg text-xs font-bold';
+
+      if (isSignUp && !usernameInput.value.trim() && playerSettings.playerName) {
+        const candidate = sanitizeUsernameCandidate(playerSettings.playerName);
+        if (candidate) {
+          usernameInput.value = candidate;
+          triggerSignUpUsernameCheck();
+        }
+      }
+
       updateAccountUI();
       setAccountMessage('');
     }
 
     function openAccountModal() {
-      if (accountAuthMode !== 'reset' && !currentAuthSession?.user) {
+      if (accountAuthMode !== 'reset' && accountAuthMode !== 'otp' && accountAuthMode !== 'oauth-username' && !currentAuthSession?.user) {
         setAccountAuthMode('sign-in');
       } else {
         updateAccountUI();
@@ -3059,8 +3204,8 @@
         .eq('user_id', session.user.id)
         .maybeSingle();
       if (error) throw error;
-      if (!data) throw new Error('Your player profile could not be found.');
       if (currentAuthSession?.user?.id !== session.user.id) return null;
+      if (!data) return null;
 
       currentPlayerProfile = data;
       updateAccountUI();
@@ -3082,11 +3227,34 @@
       updateAccountUI();
 
       if (!session) {
+        if (accountAuthMode === 'oauth-username') {
+          setAccountAuthMode('sign-in');
+        }
         await refreshCurrentPlayerTrophySummary();
         return;
       }
       const profile = await loadPlayerProfile(session);
       if (requestId !== accountSyncRequestId) return;
+      if (!profile) {
+        const oauthInput = document.getElementById('account-oauth-username-input');
+        const suggested = sanitizeUsernameCandidate(
+          playerSettings.playerName
+          || session.user.user_metadata?.full_name
+          || session.user.user_metadata?.name
+          || session.user.email?.split('@')[0]
+          || ''
+        );
+        if (oauthInput && !oauthInput.value.trim() && suggested) {
+          oauthInput.value = suggested;
+        }
+        setAccountAuthMode('oauth-username');
+        triggerOAuthUsernameCheck();
+        document.getElementById('modal-account').classList.remove('hidden');
+        return;
+      }
+      if (accountAuthMode === 'oauth-username' || accountAuthMode === 'otp') {
+        accountAuthMode = 'sign-in';
+      }
       currentPlayerProfile = profile;
       updateAccountUI();
       await refreshCurrentPlayerTrophySummary();
@@ -3185,7 +3353,11 @@
             document.getElementById('modal-account').classList.add('hidden');
             setAccountMessage('Account created and signed in.');
           } else {
-            setAccountMessage('Account created. Check your email to confirm it, then sign in here.');
+            pendingOtpEmail = email;
+            document.getElementById('account-otp-email-label').textContent = email;
+            document.getElementById('account-otp-input').value = '';
+            setAccountAuthMode('otp');
+            setAccountMessage('6-digit OTP sent. Check your email and enter the code above.');
           }
         } else {
           const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
@@ -3200,6 +3372,119 @@
         submitButton.disabled = false;
       }
     }
+
+    async function handleOtpSubmit(event) {
+      event.preventDefault();
+      if (!supabaseClient || !pendingOtpEmail) return;
+      const otpInput = document.getElementById('account-otp-input');
+      const submitBtn = document.getElementById('account-otp-submit-button');
+      const token = otpInput.value.trim();
+      if (!/^\d{6,8}$/.test(token)) {
+        setAccountMessage('Enter the 6-digit code from your email.', 'error');
+        return;
+      }
+      submitBtn.disabled = true;
+      setAccountMessage('Verifying code...');
+      try {
+        const { data, error } = await supabaseClient.auth.verifyOtp({
+          email: pendingOtpEmail,
+          token,
+          type: 'signup'
+        });
+        if (error) throw error;
+        if (data.session) {
+          await syncPlayerAuthState(data.session);
+        }
+        pendingOtpEmail = '';
+        document.getElementById('modal-account').classList.add('hidden');
+        setAccountMessage('Account verified and signed in.');
+      } catch (error) {
+        console.error('OTP verification failed:', error);
+        setAccountMessage(error.message || 'Invalid or expired code. Try again.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    async function resendSignupOtp() {
+      if (!supabaseClient || !pendingOtpEmail) return;
+      setAccountMessage('Sending a new code...');
+      try {
+        const { error } = await supabaseClient.auth.resend({
+          type: 'signup',
+          email: pendingOtpEmail
+        });
+        if (error) throw error;
+        setAccountMessage('New code sent. Check your email.');
+      } catch (error) {
+        console.error('OTP resend failed:', error);
+        setAccountMessage(error.message || 'Could not resend code.', 'error');
+      }
+    }
+
+    async function handleGoogleSignIn() {
+      if (!supabaseClient) {
+        setAccountMessage('Account services are unavailable right now.', 'error');
+        return;
+      }
+      setAccountMessage('Opening Google sign-in...');
+      try {
+        const { error } = await supabaseClient.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo: `${window.location.origin}${window.location.pathname}`
+          }
+        });
+        if (error) throw error;
+      } catch (error) {
+        console.error('Google sign-in failed:', error);
+        setAccountMessage(error.message || 'Google sign-in failed.', 'error');
+      }
+    }
+
+    async function handleOAuthUsernameSubmit(event) {
+      event.preventDefault();
+      if (!supabaseClient || !currentAuthSession?.user) return;
+      const input = document.getElementById('account-oauth-username-input');
+      const submitBtn = document.getElementById('account-oauth-username-submit');
+      const username = input.value.trim();
+
+      if (!/^[A-Za-z0-9_]{3,14}$/.test(username)) {
+        setAccountMessage('Use 3-14 letters, numbers, or underscores for your username.', 'error');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      setAccountMessage('Saving your driver name...');
+      try {
+        const { data: available, error: availErr } = await supabaseClient.rpc(
+          'is_turbo_maze_username_available',
+          { p_username: username }
+        );
+        if (availErr) throw availErr;
+        if (!available) {
+          setAccountMessage('That username is unavailable. Try another one.', 'error');
+          return;
+        }
+
+        const { error: insertErr } = await supabaseClient
+          .from('player_profiles')
+          .insert({ user_id: currentAuthSession.user.id, username });
+        if (insertErr) throw insertErr;
+
+        await syncPlayerAuthState(currentAuthSession);
+        document.getElementById('modal-account').classList.add('hidden');
+        setAccountMessage('');
+      } catch (error) {
+        console.error('Could not save Google driver username:', error);
+        setAccountMessage(error.message || 'Could not save your username. Please try again.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    const triggerSignUpUsernameCheck = attachLiveUsernameCheck('account-username-input', 'account-username-status');
+    const triggerOAuthUsernameCheck = attachLiveUsernameCheck('account-oauth-username-input', 'account-oauth-username-status');
 
     async function sendPasswordResetEmail() {
       if (!supabaseClient) {
@@ -7049,6 +7334,25 @@
       bindAction('victory-btn-account', () => openAccountModal());
       bindAction('account-tab-sign-in', () => setAccountAuthMode('sign-in'));
       bindAction('account-tab-sign-up', () => setAccountAuthMode('sign-up'));
+      bindAction('account-google-button', () => handleGoogleSignIn());
+      bindAction('account-otp-back-button', () => setAccountAuthMode('sign-up'));
+      bindAction('account-otp-resend-button', () => resendSignupOtp());
+      bindAction('account-oauth-sign-out-button', async () => {
+        if (!supabaseClient) return;
+        await supabaseClient.auth.signOut();
+        await syncPlayerAuthState(null);
+      });
+      document.querySelectorAll('.toggle-password-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.dataset.target);
+          if (!target) return;
+          const show = target.type === 'password';
+          target.type = show ? 'text' : 'password';
+          btn.innerHTML = show
+            ? '<i class="fa-solid fa-eye-slash text-xs"></i>'
+            : '<i class="fa-solid fa-eye text-xs"></i>';
+        });
+      });
       bindAction('account-forgot-password-button', () => sendPasswordResetEmail());
       bindAction('account-sign-out-button', async () => {
         if (!supabaseClient) return;
@@ -7063,6 +7367,8 @@
         }
       });
       document.getElementById('account-auth-form').addEventListener('submit', handleAccountFormSubmit);
+      document.getElementById('account-otp-form').addEventListener('submit', handleOtpSubmit);
+      document.getElementById('account-oauth-username-form').addEventListener('submit', handleOAuthUsernameSubmit);
       document.getElementById('account-password-reset-form').addEventListener('submit', handlePasswordResetSubmit);
       setAccountAuthMode('sign-in');
       updateAccountUI();
