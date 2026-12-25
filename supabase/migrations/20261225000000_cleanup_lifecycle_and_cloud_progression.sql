@@ -124,7 +124,7 @@ BEGIN
   END IF;
 
   IF p_maze_id LIKE 'dark_lvl_%' THEN
-    v_level_num := pg_catalog.substring(p_maze_id FROM '^dark_lvl_([0-9]+)$')::integer;
+    v_level_num := pg_catalog.replace(p_maze_id, 'dark_lvl_', '')::integer;
     UPDATE public.player_profiles
     SET dark_unlocked_level = CASE
       WHEN v_level_num <= dark_unlocked_level
@@ -133,7 +133,7 @@ BEGIN
     END
     WHERE user_id = p_player_id;
   ELSE
-    v_level_num := pg_catalog.substring(p_maze_id FROM '^std_lvl_([0-9]+)$')::integer;
+    v_level_num := pg_catalog.replace(p_maze_id, 'std_lvl_', '')::integer;
     UPDATE public.player_profiles
     SET standard_unlocked_level = CASE
       WHEN v_level_num <= standard_unlocked_level
