@@ -2240,10 +2240,7 @@
         throw new Error('The score verifier returned an unsupported score status.');
       }
 
-      let profile = currentPlayerProfile;
-      if (!profile || profile.user_id !== result.session.user.id) {
-        profile = await loadPlayerProfile(result.session);
-      }
+      const profile = await loadPlayerProfile(result.session);
       if (!profile) throw new Error('Your player profile could not be loaded.');
 
       await refreshCurrentPlayerTrophySummary();
@@ -3178,18 +3175,30 @@
         throw new Error('A signed-in Supabase session is required.');
       }
 
-      const { data, error } = await supabaseClient
+      let { data, error } = await supabaseClient
         .from('player_profiles')
-        .select('user_id,username')
+        .select('user_id,username,standard_unlocked_level,dark_unlocked_level')
         .eq('user_id', session.user.id)
         .maybeSingle();
+
+      if (error && /standard_unlocked_level|dark_unlocked_level/.test(error.message || '')) {
+        ({ data, error } = await supabaseClient
+          .from('player_profiles')
+          .select('user_id,username')
+          .eq('user_id', session.user.id)
+          .maybeSingle());
+      }
       if (error) throw error;
       if (currentAuthSession?.user?.id !== session.user.id) return null;
       if (!data) return null;
 
-      currentPlayerProfile = data;
+      currentPlayerProfile = {
+        ...data,
+        standard_unlocked_level: Math.max(1, Number(data.standard_unlocked_level) || 1),
+        dark_unlocked_level: Math.max(1, Number(data.dark_unlocked_level) || 1)
+      };
       updateAccountUI();
-      return data;
+      return currentPlayerProfile;
     }
 
     async function syncPlayerAuthState(session) {
@@ -3947,6 +3956,12 @@
     }
 
     function getMaxUnlockedLevel(mode = activeGameMode) {
+      if (currentAuthSession?.user) {
+        if (!currentPlayerProfile) return 1;
+        return mode === 'dark'
+          ? Math.max(1, Number(currentPlayerProfile.dark_unlocked_level) || 1)
+          : Math.max(1, Number(currentPlayerProfile.standard_unlocked_level) || 1);
+      }
       const key = mode === 'dark' ? 'tm_max_unlocked_level_dark' : 'tm_max_unlocked_level';
       const saved = localStorage.getItem(key);
       return saved ? parseInt(saved, 10) : 1;
@@ -3955,10 +3970,21 @@
     function unlockNextLevel(completedLevelNum, mode = activeGameMode) {
       const currentMax = getMaxUnlockedLevel(mode);
       const totalLevels = getTotalLevelsForMode(mode);
-      const key = mode === 'dark' ? 'tm_max_unlocked_level_dark' : 'tm_max_unlocked_level';
-      
+
       if (completedLevelNum >= currentMax && completedLevelNum < totalLevels) {
-        localStorage.setItem(key, (completedLevelNum + 1).toString());
+        const nextLevel = completedLevelNum + 1;
+        if (currentAuthSession?.user) {
+          if (currentPlayerProfile) {
+            if (mode === 'dark') {
+              currentPlayerProfile.dark_unlocked_level = nextLevel;
+            } else {
+              currentPlayerProfile.standard_unlocked_level = nextLevel;
+            }
+          }
+        } else {
+          const key = mode === 'dark' ? 'tm_max_unlocked_level_dark' : 'tm_max_unlocked_level';
+          localStorage.setItem(key, nextLevel.toString());
+        }
         updateMenuAndProfileSummary();
       }
     }
@@ -8054,9 +8080,14 @@
 
     function formatTime(ms) {
       if (!ms || isNaN(ms)) return '00:00.000';
-      const mins = Math.floor(ms / 60000);
       const secs = Math.floor((ms % 60000) / 1000);
       const millis = Math.floor(ms % 1000);
+      if (ms >= 3600000) {
+        const hours = Math.floor(ms / 3600000);
+        const mins = Math.floor((ms % 3600000) / 60000);
+        return `${hours}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}.${millis.toString().padStart(3, '0')}`;
+      }
+      const mins = Math.floor(ms / 60000);
       return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}.${millis.toString().padStart(3, '0')}`;
     }
 
