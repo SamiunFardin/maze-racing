@@ -19,6 +19,23 @@ type ScoreOutcome = {
   improved: boolean;
 };
 
+type RunRow = {
+  id: string;
+  player_id: string;
+  maze_id: string;
+  started_at: string;
+  paused_at: string | null;
+  paused_duration_ms: number | string | null;
+  finished_at: string | null;
+  final_time_ms?: number | null;
+  result_payload?: Partial<ScoreOutcome> | null;
+};
+
+type CachedAuthEntry = {
+  userId: string;
+  expiresAtMs: number;
+};
+
 class RequestError extends Error {
   status: number;
 
@@ -30,9 +47,12 @@ class RequestError extends Error {
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const jwtSecret = Deno.env.get("SUPABASE_JWT_SECRET") ?? Deno.env.get("JWT_SECRET") ?? "";
 if (!supabaseUrl || !serviceRoleKey) {
   throw new Error("Missing Supabase Edge Function environment configuration.");
 }
+
+const normalizedSupabaseUrl = supabaseUrl.replace(/\/+$/, "");
 
 const admin = createClient(supabaseUrl, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
@@ -44,6 +64,19 @@ const MAX_SPEED_PX_PER_SECOND = 13 * 60;
 const MAX_SEGMENT_DISTANCE = 240;
 const TRACE_POSITION_TOLERANCE_PX = 2;
 const WALL_COLLISION_MARGIN = 20;
+const MAX_REQUEST_BODY_BYTES = 2_500_000;
+const MAX_TRACE_POINTS = 60_000;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+// Auth caches to eliminate redundant GoTrue HTTP round-trips on Free Tier
+const AUTH_CACHE_TTL_MS = 5 * 60_000;
+const AUTH_CACHE_MAX_ENTRIES = 4_000;
+const JWKS_CACHE_TTL_MS = 15 * 60_000;
+const verifiedTokenCache = new Map<string, CachedAuthEntry>();
+let jwksKeyCache: Map<string, CryptoKey> | null = null;
+let jwksCacheExpiresAtMs = 0;
+let jwksFetchPromise: Promise<Map<string, CryptoKey>> | null = null;
+let hmacKeyPromise: Promise<CryptoKey | null> | null = null;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -56,6 +89,218 @@ function jsonResponse(body: Record<string, unknown>, status = 200): Response {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
+}
+
+function decodeBase64UrlBytes(input: string): Uint8Array {
+  const normalized = input.replace(/-/g, "+").replace(/_/g, "/");
+  const padding = normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4));
+  const binary = atob(normalized + padding);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function parseJwtSegment(segment: string): Record<string, unknown> | null {
+  try {
+    const decoded = new TextDecoder().decode(decodeBase64UrlBytes(segment));
+    const parsed: unknown = JSON.parse(decoded);
+    if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    // Handled by caller
+  }
+  return null;
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function getHmacSecretKey(): Promise<CryptoKey | null> {
+  if (!jwtSecret) return Promise.resolve(null);
+  if (!hmacKeyPromise) {
+    hmacKeyPromise = crypto.subtle
+      .importKey(
+        "raw",
+        new TextEncoder().encode(jwtSecret),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["verify"],
+      )
+      .catch(() => null);
+  }
+  return hmacKeyPromise;
+}
+
+async function loadJwksKeys(forceRefresh = false): Promise<Map<string, CryptoKey>> {
+  const now = Date.now();
+  if (!forceRefresh && jwksKeyCache && now < jwksCacheExpiresAtMs) {
+    return jwksKeyCache;
+  }
+  if (!forceRefresh && jwksFetchPromise) {
+    return jwksFetchPromise;
+  }
+
+  jwksFetchPromise = (async () => {
+    const map = new Map<string, CryptoKey>();
+    try {
+      const response = await fetch(`${normalizedSupabaseUrl}/auth/v1/.well-known/jwks.json`, {
+        headers: { apikey: serviceRoleKey },
+      });
+      if (response.ok) {
+        const payload = (await response.json()) as { keys?: Array<JsonWebKey & { kid?: string; alg?: string }> };
+        for (const jwk of payload.keys ?? []) {
+          if (!jwk.kid || !jwk.kty) continue;
+          try {
+            if (jwk.kty === "EC") {
+              const key = await crypto.subtle.importKey(
+                "jwk",
+                jwk,
+                { name: "ECDSA", namedCurve: jwk.crv ?? "P-256" },
+                false,
+                ["verify"],
+              );
+              map.set(jwk.kid, key);
+            } else if (jwk.kty === "RSA") {
+              const key = await crypto.subtle.importKey(
+                "jwk",
+                jwk,
+                { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+                false,
+                ["verify"],
+              );
+              map.set(jwk.kid, key);
+            }
+          } catch {
+            // Ignore unsupported JWK entries
+          }
+        }
+      }
+    } catch {
+      // Fallback to GoTrue getUser if JWKS endpoint is unreachable
+    }
+    jwksKeyCache = map;
+    jwksCacheExpiresAtMs = Date.now() + JWKS_CACHE_TTL_MS;
+    jwksFetchPromise = null;
+    return map;
+  })();
+
+  return jwksFetchPromise;
+}
+
+async function resolveAuthenticatedPlayerId(accessToken: string): Promise<string> {
+  const parts = accessToken.split(".");
+  if (parts.length !== 3) {
+    throw new RequestError(401, "Your sign-in session is invalid or expired.");
+  }
+
+  const header = parseJwtSegment(parts[0]);
+  const payload = parseJwtSegment(parts[1]);
+  if (!header || !payload) {
+    throw new RequestError(401, "Your sign-in session is invalid or expired.");
+  }
+
+  const nowSec = Date.now() / 1000;
+  const expSec = typeof payload.exp === "number" ? payload.exp : 0;
+  const nbfSec = typeof payload.nbf === "number" ? payload.nbf : 0;
+  if (expSec > 0 && expSec <= nowSec) {
+    throw new RequestError(401, "Your sign-in session is invalid or expired.");
+  }
+  if (nbfSec > nowSec + 30) {
+    throw new RequestError(401, "Your sign-in session is invalid or expired.");
+  }
+
+  const sub = typeof payload.sub === "string" ? payload.sub : "";
+  const role = typeof payload.role === "string" ? payload.role : "";
+  const iss = typeof payload.iss === "string" ? payload.iss : "";
+  const alg = typeof header.alg === "string" ? header.alg : "";
+  const kid = typeof header.kid === "string" ? header.kid : "";
+
+  // 1. Check isolate in-memory verified token cache first
+  const tokenHash = await sha256Hex(accessToken);
+  const cached = verifiedTokenCache.get(tokenHash);
+  if (cached) {
+    if (cached.expiresAtMs > Date.now()) {
+      return cached.userId;
+    }
+    verifiedTokenCache.delete(tokenHash);
+  }
+
+  const cacheVerifiedUser = (userId: string) => {
+    const jwtExpMs = expSec > 0 ? expSec * 1000 : Date.now() + AUTH_CACHE_TTL_MS;
+    const expiresAtMs = Math.min(jwtExpMs, Date.now() + AUTH_CACHE_TTL_MS);
+    if (expiresAtMs > Date.now()) {
+      if (verifiedTokenCache.size >= AUTH_CACHE_MAX_ENTRIES) {
+        const oldestKey = verifiedTokenCache.keys().next().value;
+        if (oldestKey) verifiedTokenCache.delete(oldestKey);
+      }
+      verifiedTokenCache.set(tokenHash, { userId, expiresAtMs });
+    }
+  };
+
+  // 2. Local cryptographic verification (0 GoTrue network calls)
+  if (
+    UUID_REGEX.test(sub)
+    && expSec > nowSec
+    && role === "authenticated"
+    && iss.endsWith("/auth/v1")
+  ) {
+    const signedBytes = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
+    let signatureBytes: Uint8Array | null = null;
+    try {
+      signatureBytes = decodeBase64UrlBytes(parts[2]);
+    } catch {
+      signatureBytes = null;
+    }
+
+    if (signatureBytes) {
+      if ((alg === "ES256" || alg === "RS256") && kid) {
+        let keys = await loadJwksKeys(false);
+        let cryptoKey = keys.get(kid);
+        if (!cryptoKey) {
+          keys = await loadJwksKeys(true);
+          cryptoKey = keys.get(kid);
+        }
+        if (cryptoKey) {
+          const verifyAlg = alg === "ES256"
+            ? { name: "ECDSA", hash: "SHA-256" }
+            : { name: "RSASSA-PKCS1-v1_5" };
+          const valid = await crypto.subtle
+            .verify(verifyAlg, cryptoKey, signatureBytes, signedBytes)
+            .catch(() => false);
+          if (valid) {
+            cacheVerifiedUser(sub);
+            return sub;
+          }
+        }
+      } else if (alg === "HS256" && jwtSecret) {
+        const hmacKey = await getHmacSecretKey();
+        if (hmacKey) {
+          const valid = await crypto.subtle
+            .verify("HMAC", hmacKey, signatureBytes, signedBytes)
+            .catch(() => false);
+          if (valid) {
+            cacheVerifiedUser(sub);
+            return sub;
+          }
+        }
+      }
+    }
+  }
+
+  // 3. Fallback to GoTrue getUser (cached for up to 5 minutes per session token)
+  const { data: authData, error: authError } = await admin.auth.getUser(accessToken);
+  if (authError || !authData.user) {
+    throw new RequestError(401, "Your sign-in session is invalid or expired.");
+  }
+  cacheVerifiedUser(authData.user.id);
+  return authData.user.id;
 }
 
 function getMazeSpec(mazeId: string): { level: number; size: number; seed: number; mode: "standard" | "dark" } {
@@ -166,6 +411,9 @@ function parseTrace(value: unknown): TracePoint[] {
   if (!Array.isArray(value) || value.length < 2) {
     throw new RequestError(400, "Race trace is missing or invalid.");
   }
+  if (value.length > MAX_TRACE_POINTS) {
+    throw new RequestError(400, "Race trace exceeds the maximum allowed length.");
+  }
 
   return value.map((entry, index) => {
     if (typeof entry !== "object" || entry === null) {
@@ -242,39 +490,64 @@ function verifyTrace(trace: TracePoint[], maze: Maze, elapsedMs: number): void {
   }
 }
 
-async function loadOwnedRun(runId: string, playerId: string) {
-  const { data, error } = await admin
+async function loadOwnedRun(
+  runId: string,
+  playerId: string,
+  allowFinishedReceipt = false,
+): Promise<RunRow> {
+  let { data, error } = await admin
     .from(RUNS_TABLE)
-    .select("id,player_id,maze_id,started_at,paused_at,paused_duration_ms,finished_at")
+    .select("id,player_id,maze_id,started_at,paused_at,paused_duration_ms,finished_at,final_time_ms,result_payload")
     .eq("id", runId)
     .eq("player_id", playerId)
     .maybeSingle();
+
+  // Graceful fallback if deployed before the result_payload SQL migration runs
+  if (error && error.code === "42703") {
+    const fallback = await admin
+      .from(RUNS_TABLE)
+      .select("id,player_id,maze_id,started_at,paused_at,paused_duration_ms,finished_at")
+      .eq("id", runId)
+      .eq("player_id", playerId)
+      .maybeSingle();
+    data = fallback.data as typeof data;
+    error = fallback.error;
+  }
+
   if (error) {
     console.error("Could not load verified race run:", error);
     throw new RequestError(500, "Could not load the race session.");
   }
   if (!data) throw new RequestError(404, "Race session was not found.");
-  if (data.finished_at) throw new RequestError(409, "Race session has already been completed.");
-  return data;
+  if (data.finished_at && !allowFinishedReceipt) {
+    throw new RequestError(409, "Race session has already been completed.");
+  }
+  return data as RunRow;
 }
 
-async function startRun(playerId: string, mazeId: string): Promise<Response> {
+async function startRun(playerId: string, mazeId: string, startPaused = true): Promise<Response> {
   getMazeSpec(mazeId);
 
-  // Starting a new race abandons any previous unfinished run for this player.
+  // Starting a new race replaces any previous run or finished receipt for this player.
   const { error: cleanupError } = await admin
     .from(RUNS_TABLE)
     .delete()
-    .eq("player_id", playerId)
-    .is("finished_at", null);
+    .eq("player_id", playerId);
   if (cleanupError) {
-    console.error("Could not clean up previous unfinished race runs:", cleanupError);
+    console.error("Could not clean up previous race runs:", cleanupError);
     throw new RequestError(500, "Could not start a verified race.");
   }
 
+  const nowIso = new Date().toISOString();
   const { data, error } = await admin
     .from(RUNS_TABLE)
-    .insert({ player_id: playerId, maze_id: mazeId })
+    .insert({
+      player_id: playerId,
+      maze_id: mazeId,
+      started_at: nowIso,
+      paused_at: startPaused ? nowIso : null,
+      paused_duration_ms: 0,
+    })
     .select("id,started_at")
     .single();
   if (error) {
@@ -285,71 +558,56 @@ async function startRun(playerId: string, mazeId: string): Promise<Response> {
     throw new RequestError(500, "Could not start a verified race.");
   }
 
-  const { data: pausedRun, error: pauseError } = await admin
-    .from(RUNS_TABLE)
-    .update({ paused_at: data.started_at })
-    .eq("id", data.id)
-    .eq("player_id", playerId)
-    .is("paused_at", null)
-    .is("finished_at", null)
-    .select("id")
-    .maybeSingle();
-  if (pauseError || !pausedRun) {
-    if (pauseError) console.error("Could not prepare verified race run:", pauseError);
-    const { error: abandonError } = await admin
-      .from(RUNS_TABLE)
-      .delete()
-      .eq("id", data.id)
-      .eq("player_id", playerId)
-      .is("finished_at", null);
-    if (abandonError) console.error("Could not remove unprepared race run:", abandonError);
-    throw new RequestError(500, "Could not prepare a verified race.");
-  }
-
-  return jsonResponse({ run_id: data.id, started_at: data.started_at });
+      return jsonResponse({
+    run_id: data.id,
+    started_at: data.started_at,
+    paused: startPaused,
+  });
 }
 
 async function updatePauseState(runId: string, playerId: string, action: "pause" | "resume"): Promise<Response> {
   const run = await loadOwnedRun(runId, playerId);
   if (action === "pause") {
-    if (run.paused_at) return jsonResponse({ ok: true });
-    const { data, error } = await admin
+    if (run.paused_at) return jsonResponse({ ok: true, paused: true });
+    const { error } = await admin
       .from(RUNS_TABLE)
       .update({ paused_at: new Date().toISOString() })
       .eq("id", runId)
       .eq("player_id", playerId)
       .is("finished_at", null)
-      .is("paused_at", null)
-      .select("id")
-      .maybeSingle();
+      .is("paused_at", null);
     if (error) {
       console.error("Could not pause verified race run:", error);
       throw new RequestError(500, "Could not pause the verified race.");
     }
-    if (!data) throw new RequestError(409, "Race session state changed; retry the pause.");
-    return jsonResponse({ ok: true });
+    return jsonResponse({ ok: true, paused: true });
   }
 
-  if (!run.paused_at) return jsonResponse({ ok: true });
+  if (!run.paused_at) return jsonResponse({ ok: true, paused: false });
   const pauseMs = Math.max(0, Date.now() - Date.parse(run.paused_at));
-  const { data, error } = await admin
+  const { error } = await admin
     .from(RUNS_TABLE)
     .update({
       paused_at: null,
-      paused_duration_ms: Number(run.paused_duration_ms) + pauseMs,
+      paused_duration_ms: Number(run.paused_duration_ms ?? 0) + pauseMs,
     })
     .eq("id", runId)
     .eq("player_id", playerId)
     .eq("paused_at", run.paused_at)
-    .is("finished_at", null)
-    .select("id")
-    .maybeSingle();
+    .is("finished_at", null);
   if (error) {
     console.error("Could not resume verified race run:", error);
     throw new RequestError(500, "Could not resume the verified race.");
   }
-  if (!data) throw new RequestError(409, "Race session state changed; retry the resume.");
-  return jsonResponse({ ok: true });
+  return jsonResponse({ ok: true, paused: false });
+}
+
+function isValidScoreOutcome(outcome: Partial<ScoreOutcome> | null | undefined): outcome is ScoreOutcome {
+  return Boolean(
+    outcome
+      && ["saved", "not_better", "not_qualified"].includes(outcome.status ?? "")
+      && typeof outcome.improved === "boolean",
+  );
 }
 
 async function finishRun(
@@ -357,11 +615,25 @@ async function finishRun(
   playerId: string,
   rawTrace: unknown,
 ): Promise<Response> {
-  const run = await loadOwnedRun(runId, playerId);
+  const run = await loadOwnedRun(runId, playerId, true);
+
+  // Idempotent retry path: if this run already finished and recorded a receipt, return it
+  if (run.finished_at) {
+    if (isValidScoreOutcome(run.result_payload)) {
+      return jsonResponse({
+        ok: true,
+        score_status: run.result_payload.status,
+        improved: run.result_payload.improved,
+        time_ms: typeof run.final_time_ms === "number" ? run.final_time_ms : 0,
+      });
+    }
+    throw new RequestError(409, "Race session has already been completed.");
+  }
+
   if (run.paused_at) throw new RequestError(409, "Resume the race before submitting its result.");
 
   const startedAtMs = Date.parse(run.started_at);
-  const elapsedMs = Math.floor(Date.now() - startedAtMs - Number(run.paused_duration_ms));
+  const elapsedMs = Math.floor(Date.now() - startedAtMs - Number(run.paused_duration_ms ?? 0));
   if (!Number.isSafeInteger(elapsedMs) || elapsedMs <= 0 || elapsedMs > 2_147_483_647) {
     throw new RequestError(400, "Verified race time is outside the allowed range.");
   }
@@ -383,11 +655,7 @@ async function finishRun(
   }
 
   const outcome = data as Partial<ScoreOutcome> | null;
-  if (
-    !outcome
-    || !["saved", "not_better", "not_qualified"].includes(outcome.status ?? "")
-    || typeof outcome.improved !== "boolean"
-  ) {
+  if (!isValidScoreOutcome(outcome)) {
     console.error("Score recording returned an invalid outcome:", data);
     throw new RequestError(500, "The verified result returned an invalid score status.");
   }
@@ -423,7 +691,18 @@ Deno.serve(async (request: Request): Promise<Response> => {
   }
 
   try {
+    const contentLengthHeader = request.headers.get("Content-Length");
+    if (contentLengthHeader) {
+      const declaredBytes = Number(contentLengthHeader);
+      if (Number.isFinite(declaredBytes) && declaredBytes > MAX_REQUEST_BODY_BYTES) {
+        throw new RequestError(413, "Race verification payload is too large.");
+      }
+    }
+
     const rawBody = await request.text();
+    if (rawBody.length > MAX_REQUEST_BODY_BYTES) {
+      throw new RequestError(413, "Race verification payload is too large.");
+    }
 
     let body: Record<string, unknown>;
     try {
@@ -440,20 +719,19 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const accessToken = authorization?.replace(/^Bearer\s+/i, "");
     if (!accessToken) throw new RequestError(401, "Sign in to submit a global score.");
 
-    const { data: authData, error: authError } = await admin.auth.getUser(accessToken);
-    if (authError || !authData.user) throw new RequestError(401, "Your sign-in session is invalid or expired.");
-    const playerId = authData.user.id;
+    const playerId = await resolveAuthenticatedPlayerId(accessToken);
 
     if (body.action === "start") {
       if (typeof body.maze_id !== "string") throw new RequestError(400, "Maze identifier is required.");
-      return await startRun(playerId, body.maze_id);
+      const startPaused = typeof body.start_paused === "boolean" ? body.start_paused : true;
+      return await startRun(playerId, body.maze_id, startPaused);
     }
 
     if (
       body.action === "pause" || body.action === "resume"
       || body.action === "finish" || body.action === "abandon"
     ) {
-      if (typeof body.run_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.run_id)) {
+      if (typeof body.run_id !== "string" || !UUID_REGEX.test(body.run_id)) {
         throw new RequestError(400, "Race session identifier is invalid.");
       }
       if (body.action === "pause" || body.action === "resume") {

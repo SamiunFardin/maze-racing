@@ -1,4 +1,4 @@
-const CACHE_NAME = 'turbo-maze-racer-v1.2.8';
+const CACHE_NAME = 'turbo-maze-racer-v1.2.9';
 const CORE_ASSETS = [
   './',
   './index.html',

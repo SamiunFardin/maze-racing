@@ -1899,7 +1899,14 @@
     let accountSyncRequestId = 0;
     let currentPlayerTrophyRequestId = 0;
     let currentPlayerTrophySummary = { status: 'loading', total: 0, rank: null };
+    let currentPlayerTrophyFetchedAt = 0;
+    let currentPlayerTrophyFetchedUserId = null;
+    let currentPlayerTrophyInFlightPromise = null;
     let trophyLeaderboardRequestId = 0;
+    const TROPHY_SUMMARY_CACHE_TTL_MS = 15000;
+    const LEADERBOARD_CACHE_TTL_MS = 10000;
+    const globalScoresCache = new Map();
+    let globalTrophyScoresCache = { data: null, fetchedAt: 0, userId: null };
     const TUTORIAL_COMPLETED_KEY = 'tm_tutorial_completed_v1';
     const TUTORIAL_STEPS = [
       {
@@ -1958,9 +1965,58 @@
     let activeVerifiedRace = null;
     let verifiedRaceSyncQueue = Promise.resolve();
     let scoreSubmissionRequestId = 0;
+    let directRaceRpcAvailable = true;
     const VERIFIED_TRACE_INTERVAL_MS = 100;
+    const VERIFIED_SKIP_MARGIN_MS = 2500;
     const PAUSED_RACE_SNAPSHOT_KEY = 'tm_paused_race_v1';
     const MAX_SAVED_CAR_TRAIL_POINTS = 50000;
+
+    function invalidateGlobalLeaderboardCaches(mazeId = null) {
+      if (mazeId) {
+        globalScoresCache.delete(mazeId);
+      } else {
+        globalScoresCache.clear();
+      }
+      globalTrophyScoresCache = { data: null, fetchedAt: 0, userId: null };
+      currentPlayerTrophyFetchedAt = 0;
+    }
+
+    function isMissingRpcFunctionError(error) {
+      const code = String(error?.code || '');
+      const message = String(error?.message || error?.details || '');
+      return code === 'PGRST202' || code === '42883'
+        || /Could not find the function|function .* does not exist/i.test(message);
+    }
+
+    function isTransientVerificationError(error) {
+      if (!error) return false;
+      const status = Number(error?.status ?? error?.context?.status ?? 0);
+      if ([408, 425, 429, 500, 502, 503, 504].includes(status)) return true;
+      if (status >= 400 && status < 500) return false;
+      const name = String(error?.name || '');
+      const message = String(error?.message || '');
+      return name === 'FunctionsFetchError'
+        || name === 'TypeError'
+        || /Failed to fetch|NetworkError|Load failed|network|timed? out|fetch/i.test(message);
+    }
+
+    async function runWithTransientRetry(operation, maxAttempts = 3, baseDelayMs = 350) {
+      let lastError;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+          return await operation();
+        } catch (error) {
+          lastError = error;
+          if (attempt >= maxAttempts || !isTransientVerificationError(error)) {
+            throw error;
+          }
+          const jitterMs = Math.floor(Math.random() * 150);
+          const delayMs = baseDelayMs * Math.pow(2, attempt - 1) + jitterMs;
+          await new Promise(resolve => setTimeout(resolve, delayMs));
+        }
+      }
+      throw lastError;
+    }
 
     async function getScoreVerificationErrorMessage(error) {
       if (error?.context instanceof Response) {
@@ -1972,45 +2028,125 @@
         : 'The score verification service could not be reached.';
     }
 
-    async function invokeScoreVerification(body) {
+    async function getActiveAuthSession() {
       if (!supabaseClient) {
         currentAuthSession = null;
-        return { authenticated: false };
+        return null;
       }
-
       const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
       if (sessionError) throw sessionError;
-      if (!sessionData.session) {
-        currentAuthSession = null;
-        return { authenticated: false };
-      }
-
-      currentAuthSession = sessionData.session;
-      const { data, error } = await supabaseClient.functions.invoke('verify-turbo-maze-score', { body });
-      if (error) throw error;
-      return { authenticated: true, data, session: sessionData.session };
+      currentAuthSession = sessionData.session || null;
+      return currentAuthSession;
     }
 
-    async function startVerifiedRace(mazeId) {
-      const result = await invokeScoreVerification({ action: 'start', maze_id: mazeId });
+    async function invokeScoreVerification(body) {
+      const session = await getActiveAuthSession();
+      if (!session) return { authenticated: false };
+
+      const data = await runWithTransientRetry(async () => {
+        const { data: fnData, error } = await supabaseClient.functions.invoke('verify-turbo-maze-score', { body });
+        if (error) throw error;
+        return fnData;
+      });
+      return { authenticated: true, data, session };
+    }
+
+    async function startVerifiedRace(mazeId, startPaused = false) {
+      const session = await getActiveAuthSession();
+      if (!session) return null;
+
+      if (directRaceRpcAvailable) {
+        try {
+          const rpcData = await runWithTransientRetry(async () => {
+            const { data, error } = await supabaseClient.rpc('start_turbo_maze_run', {
+              p_maze_id: mazeId,
+              p_start_paused: startPaused
+            });
+            if (error) throw error;
+            return data;
+          });
+          if (typeof rpcData?.run_id !== 'string') {
+            throw new Error('The race session RPC did not return a run identifier.');
+          }
+          return {
+            runId: rpcData.run_id,
+            trace: [],
+            invalid: false,
+            failureReason: '',
+            playerBestMs: Number.isFinite(rpcData.player_best_ms) ? Number(rpcData.player_best_ms) : null,
+            cutoffTimeMs: Number.isFinite(rpcData.cutoff_time_ms) ? Number(rpcData.cutoff_time_ms) : null,
+            needsUnlock: rpcData.needs_unlock !== false
+          };
+        } catch (error) {
+          if (isMissingRpcFunctionError(error)) {
+            directRaceRpcAvailable = false;
+          } else {
+            throw error;
+          }
+        }
+      }
+
+      const result = await invokeScoreVerification({
+        action: 'start',
+        maze_id: mazeId,
+        start_paused: startPaused
+      });
       if (!result.authenticated) return null;
       if (typeof result.data?.run_id !== 'string') {
         throw new Error('The score verifier did not return a race session.');
+      }
+      if (!startPaused && result.data?.paused !== false) {
+        await invokeScoreVerification({ action: 'resume', run_id: result.data.run_id });
       }
       return {
         runId: result.data.run_id,
         trace: [],
         invalid: false,
-        failureReason: ''
+        failureReason: '',
+        playerBestMs: null,
+        cutoffTimeMs: null,
+        needsUnlock: true
       };
+    }
+
+    async function syncVerifiedRaceAction(action, runId) {
+      const session = await getActiveAuthSession();
+      if (!session) return { authenticated: false };
+
+      if (directRaceRpcAvailable) {
+        try {
+          await runWithTransientRetry(async () => {
+            const { error } = await supabaseClient.rpc('sync_turbo_maze_run', {
+              p_run_id: runId,
+              p_action: action
+            });
+            if (error) throw error;
+          });
+          return { authenticated: true };
+        } catch (error) {
+          if (isMissingRpcFunctionError(error)) {
+            directRaceRpcAvailable = false;
+          } else {
+            throw error;
+          }
+        }
+      }
+
+      return invokeScoreVerification({ action, run_id: runId });
     }
 
     function queueVerifiedRaceAction(action, race = activeVerifiedRace) {
       if (!race?.runId) return Promise.resolve();
       verifiedRaceSyncQueue = verifiedRaceSyncQueue.then(async () => {
-        const result = await invokeScoreVerification({ action, run_id: race.runId });
-        if (!result.authenticated) throw new Error('Your sign-in session ended during the race.');
+        const result = await syncVerifiedRaceAction(action, race.runId);
+        if (!result.authenticated && action !== 'abandon') {
+          throw new Error('Your sign-in session ended during the race.');
+        }
       }).catch(async error => {
+        if (action === 'abandon') {
+          console.warn('Verified race cleanup could not complete immediately:', error);
+          return;
+        }
         race.invalid = true;
         race.failureReason = await getScoreVerificationErrorMessage(error);
         console.error(`Verified race ${action} synchronization failed:`, error);
@@ -2065,7 +2201,10 @@
           runId: activeVerifiedRace?.runId || null,
           trace: activeVerifiedRace?.trace || [],
           invalid: activeVerifiedRace?.invalid || false,
-          failureReason: activeVerifiedRace?.failureReason || ''
+          failureReason: activeVerifiedRace?.failureReason || '',
+          playerBestMs: Number.isFinite(activeVerifiedRace?.playerBestMs) ? activeVerifiedRace.playerBestMs : null,
+          cutoffTimeMs: Number.isFinite(activeVerifiedRace?.cutoffTimeMs) ? activeVerifiedRace.cutoffTimeMs : null,
+          needsUnlock: activeVerifiedRace?.needsUnlock !== false
         }
       };
 
@@ -2166,7 +2305,14 @@
         invalid: snapshot.verified.invalid === true,
         failureReason: typeof snapshot.verified.failureReason === 'string'
           ? snapshot.verified.failureReason
-          : ''
+          : '',
+        playerBestMs: Number.isFinite(snapshot.verified.playerBestMs)
+          ? Number(snapshot.verified.playerBestMs)
+          : null,
+        cutoffTimeMs: Number.isFinite(snapshot.verified.cutoffTimeMs)
+          ? Number(snapshot.verified.cutoffTimeMs)
+          : null,
+        needsUnlock: snapshot.verified.needsUnlock !== false
       };
       verifiedRaceSyncQueue = Promise.resolve();
       startTime = performance.now() - snapshot.elapsedMs;
@@ -2219,7 +2365,7 @@
       return true;
     }
 
-    async function submitGlobalScore(race) {
+    async function submitGlobalScore(race, clientTimeMs = null) {
       if (!race?.runId || race.invalid) {
         return {
           authenticated: Boolean(currentAuthSession?.user),
@@ -2229,6 +2375,38 @@
       }
       await verifiedRaceSyncQueue;
       if (race.invalid) throw new Error('The race session could not be synchronized for verification.');
+
+      // Free-Tier quota optimization: if this replay does not unlock a new level
+      // and is unambiguously slower than the player's saved server PB (or the
+      // existing 100th-place cutoff when the player has no PB), skip the Edge
+      // Function invocation and clean up the active session via free PostgREST RPC.
+      if (
+        race.needsUnlock === false
+        && Number.isFinite(clientTimeMs)
+        && clientTimeMs > 0
+      ) {
+        const clearlySlowerThanPB = Number.isFinite(race.playerBestMs)
+          && race.playerBestMs > 0
+          && clientTimeMs > race.playerBestMs + VERIFIED_SKIP_MARGIN_MS;
+        const clearlyOutsideTop100 = race.playerBestMs === null
+          && Number.isFinite(race.cutoffTimeMs)
+          && race.cutoffTimeMs > 0
+          && clientTimeMs > race.cutoffTimeMs + VERIFIED_SKIP_MARGIN_MS;
+
+        if (clearlySlowerThanPB || clearlyOutsideTop100) {
+          const session = await getActiveAuthSession();
+          if (!session) return { authenticated: false, verified: false };
+          queueVerifiedRaceAction('abandon', race);
+          return {
+            authenticated: true,
+            verified: true,
+            skippedEdgeVerification: true,
+            scoreStatus: clearlySlowerThanPB ? 'not_better' : 'not_qualified',
+            username: currentPlayerProfile?.username || 'Driver'
+          };
+        }
+      }
+
       const result = await invokeScoreVerification({
         action: 'finish',
         run_id: race.runId,
@@ -2240,10 +2418,17 @@
         throw new Error('The score verifier returned an unsupported score status.');
       }
 
-      const profile = await loadPlayerProfile(result.session);
+      let profile = currentPlayerProfile;
+      if (!profile || race.needsUnlock) {
+        profile = await loadPlayerProfile(result.session);
+        if (profile) currentPlayerProfile = profile;
+      }
       if (!profile) throw new Error('Your player profile could not be loaded.');
 
-      await refreshCurrentPlayerTrophySummary();
+      if (scoreStatus === 'saved') {
+        invalidateGlobalLeaderboardCaches(currentMaze?.id || null);
+        await refreshCurrentPlayerTrophySummary(true);
+      }
       return {
         authenticated: true,
         verified: true,
@@ -2252,22 +2437,35 @@
       };
     }
 
-    async function fetchGlobalScores(mazeId) {
+    async function fetchGlobalScores(mazeId, force = false) {
       if (!supabaseClient) throw new Error('Supabase client is unavailable.');
 
       const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
       if (sessionError) throw sessionError;
+      const viewerId = sessionData.session?.user?.id || null;
 
-      const scoresResult = await supabaseClient
-        .from('account_best_scores')
-        .select('id,player_id,time_ms,created_at,player_profiles(username)')
-        .eq('maze_id', mazeId)
-        .order('time_ms', { ascending: true })
-        .order('created_at', { ascending: true })
-        .order('id', { ascending: true })
-        .limit(100);
+      const cachedEntry = globalScoresCache.get(mazeId);
+      if (
+        !force
+        && cachedEntry
+        && cachedEntry.viewerId === viewerId
+        && (Date.now() - cachedEntry.fetchedAt) < LEADERBOARD_CACHE_TTL_MS
+      ) {
+        return cachedEntry.payload;
+      }
 
-      if (scoresResult.error) throw scoresResult.error;
+      const scoresResult = await runWithTransientRetry(async () => {
+        const res = await supabaseClient
+          .from('account_best_scores')
+          .select('id,player_id,time_ms,created_at,player_profiles(username)')
+          .eq('maze_id', mazeId)
+          .order('time_ms', { ascending: true })
+          .order('created_at', { ascending: true })
+          .order('id', { ascending: true })
+          .limit(100);
+        if (res.error) throw res.error;
+        return res;
+      });
       if (!Array.isArray(scoresResult.data)) throw new Error('Leaderboard response was not a list.');
 
       const mapScore = row => {
@@ -2288,51 +2486,73 @@
         ? records.find(item => item.playerId === sessionData.session.user.id) || null
         : null;
 
-      return {
+      const payload = {
         records,
         playerScore,
         isSignedIn: Boolean(sessionData.session)
       };
+      if (globalScoresCache.size >= 50) {
+        const oldestMazeId = globalScoresCache.keys().next().value;
+        if (oldestMazeId) globalScoresCache.delete(oldestMazeId);
+      }
+      globalScoresCache.set(mazeId, { payload, fetchedAt: Date.now(), viewerId });
+      return payload;
     }
 
-    async function fetchGlobalTrophyScores() {
+    async function fetchGlobalTrophyScores(force = false) {
       if (!supabaseClient) throw new Error('Supabase client is unavailable.');
 
       const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
       if (sessionError) throw sessionError;
+      const viewerId = sessionData.session?.user?.id || null;
 
-      const [totalsResult, playerResult] = await Promise.all([
-        supabaseClient
-          .from('account_trophy_totals')
-          .select('total_trophies,player_profiles(username)')
-          .order('total_trophies', { ascending: false })
-          .order('player_id', { ascending: true })
-          .limit(100),
-        sessionData.session
-          ? supabaseClient
+      if (
+        !force
+        && globalTrophyScoresCache.data
+        && globalTrophyScoresCache.userId === viewerId
+        && (Date.now() - globalTrophyScoresCache.fetchedAt) < LEADERBOARD_CACHE_TTL_MS
+      ) {
+        return globalTrophyScoresCache.data;
+      }
+
+      const [totalsResult, playerResult] = await runWithTransientRetry(async () => {
+        const pair = await Promise.all([
+          supabaseClient
             .from('account_trophy_totals')
-            .select('total_trophies')
-            .eq('player_id', sessionData.session.user.id)
-            .maybeSingle()
-          : Promise.resolve({ data: null, error: null })
-      ]);
+            .select('total_trophies,player_profiles(username)')
+            .order('total_trophies', { ascending: false })
+            .order('player_id', { ascending: true })
+            .limit(100),
+          sessionData.session
+            ? supabaseClient
+              .from('account_trophy_totals')
+              .select('total_trophies')
+              .eq('player_id', sessionData.session.user.id)
+              .maybeSingle()
+            : Promise.resolve({ data: null, error: null })
+        ]);
+        if (pair[0].error) throw pair[0].error;
+        if (pair[1].error) throw pair[1].error;
+        return pair;
+      });
 
-      if (totalsResult.error) throw totalsResult.error;
       if (!Array.isArray(totalsResult.data)) throw new Error('Trophy leaderboard response was not a list.');
-      if (playerResult.error) throw playerResult.error;
 
       const playerTrophies = playerResult.data?.total_trophies || 0;
       let playerRank = null;
       if (playerTrophies > 0) {
-        const { count, error } = await supabaseClient
-          .from('account_trophy_totals')
-          .select('player_id', { count: 'exact', head: true })
-          .gt('total_trophies', playerTrophies);
-        if (error) throw error;
+        const count = await runWithTransientRetry(async () => {
+          const rankRes = await supabaseClient
+            .from('account_trophy_totals')
+            .select('player_id', { count: 'exact', head: true })
+            .gt('total_trophies', playerTrophies);
+          if (rankRes.error) throw rankRes.error;
+          return rankRes.count;
+        });
         playerRank = (count || 0) + 1;
       }
 
-      return {
+      const payload = {
         records: totalsResult.data.map(row => {
           const profile = Array.isArray(row.player_profiles)
             ? row.player_profiles[0]
@@ -2346,6 +2566,8 @@
         playerRank,
         isSignedIn: Boolean(sessionData.session)
       };
+      globalTrophyScoresCache = { data: payload, fetchedAt: Date.now(), userId: viewerId };
+      return payload;
     }
 
     function setAccountMessage(message, type = 'info') {
@@ -2952,10 +3174,11 @@
       renderTutorialStep();
     }
 
-    async function refreshCurrentPlayerTrophySummary() {
-      const requestId = ++currentPlayerTrophyRequestId;
+    async function refreshCurrentPlayerTrophySummary(force = false) {
       const playerId = currentAuthSession?.user?.id;
       if (!playerId) {
+        currentPlayerTrophyFetchedAt = 0;
+        currentPlayerTrophyFetchedUserId = null;
         currentPlayerTrophySummary = { status: 'ready', total: 0, rank: null };
         renderCurrentPlayerTrophySummary();
         return;
@@ -2966,36 +3189,71 @@
         return;
       }
 
-      currentPlayerTrophySummary = { ...currentPlayerTrophySummary, status: 'loading' };
-      renderCurrentPlayerTrophySummary();
-      try {
-        const { data, error } = await supabaseClient
-          .from('account_trophy_totals')
-          .select('total_trophies')
-          .eq('player_id', playerId)
-          .maybeSingle();
-        if (error) throw error;
-
-        const total = data?.total_trophies || 0;
-        let rank = null;
-        if (total > 0) {
-          const { count, error: rankError } = await supabaseClient
-            .from('account_trophy_totals')
-            .select('player_id', { count: 'exact', head: true })
-            .gt('total_trophies', total);
-          if (rankError) throw rankError;
-          rank = (count || 0) + 1;
-        }
-
-        if (requestId !== currentPlayerTrophyRequestId ||
-            currentAuthSession?.user?.id !== playerId) return;
-        currentPlayerTrophySummary = { status: 'ready', total, rank };
-      } catch (error) {
-        if (requestId !== currentPlayerTrophyRequestId) return;
-        console.error('Global trophy summary load failed:', error);
-        currentPlayerTrophySummary = { status: 'error', total: 0, rank: null };
+      if (
+        !force
+        && currentPlayerTrophySummary.status === 'ready'
+        && currentPlayerTrophyFetchedUserId === playerId
+        && (Date.now() - currentPlayerTrophyFetchedAt) < TROPHY_SUMMARY_CACHE_TTL_MS
+      ) {
+        renderCurrentPlayerTrophySummary();
+        return;
       }
-      renderCurrentPlayerTrophySummary();
+
+      if (!force && currentPlayerTrophyInFlightPromise && currentPlayerTrophyFetchedUserId === playerId) {
+        return currentPlayerTrophyInFlightPromise;
+      }
+
+      const requestId = ++currentPlayerTrophyRequestId;
+      currentPlayerTrophyFetchedUserId = playerId;
+      if (currentPlayerTrophySummary.status !== 'ready') {
+        currentPlayerTrophySummary = { ...currentPlayerTrophySummary, status: 'loading' };
+        renderCurrentPlayerTrophySummary();
+      }
+
+      const loadPromise = (async () => {
+        try {
+          const data = await runWithTransientRetry(async () => {
+            const res = await supabaseClient
+              .from('account_trophy_totals')
+              .select('total_trophies')
+              .eq('player_id', playerId)
+              .maybeSingle();
+            if (res.error) throw res.error;
+            return res.data;
+          });
+
+          const total = data?.total_trophies || 0;
+          let rank = null;
+          if (total > 0) {
+            const count = await runWithTransientRetry(async () => {
+              const rankRes = await supabaseClient
+                .from('account_trophy_totals')
+                .select('player_id', { count: 'exact', head: true })
+                .gt('total_trophies', total);
+              if (rankRes.error) throw rankRes.error;
+              return rankRes.count;
+            });
+            rank = (count || 0) + 1;
+          }
+
+          if (requestId !== currentPlayerTrophyRequestId ||
+              currentAuthSession?.user?.id !== playerId) return;
+          currentPlayerTrophySummary = { status: 'ready', total, rank };
+          currentPlayerTrophyFetchedAt = Date.now();
+        } catch (error) {
+          if (requestId !== currentPlayerTrophyRequestId) return;
+          console.error('Global trophy summary load failed:', error);
+          currentPlayerTrophySummary = { status: 'error', total: 0, rank: null };
+        } finally {
+          if (currentPlayerTrophyInFlightPromise === loadPromise) {
+            currentPlayerTrophyInFlightPromise = null;
+          }
+        }
+        renderCurrentPlayerTrophySummary();
+      })();
+
+      currentPlayerTrophyInFlightPromise = loadPromise;
+      return loadPromise;
     }
 
     function updateMenuAndProfileSummary() {
@@ -3205,6 +3463,7 @@
       const requestId = ++accountSyncRequestId;
       currentAuthSession = session;
       currentPlayerProfile = null;
+      invalidateGlobalLeaderboardCaches();
       if (startupFlowStarted && session && !startupIdentityChosen) {
         completeStartupIdentityChoice();
       }
@@ -3246,7 +3505,7 @@
       }
       currentPlayerProfile = profile;
       updateAccountUI();
-      await refreshCurrentPlayerTrophySummary();
+      await refreshCurrentPlayerTrophySummary(true);
     }
 
     async function initializePlayerAuth() {
@@ -5063,28 +5322,6 @@
       }
       countdownModal.classList.remove('hidden');
 
-      const verifiedRacePreparationPromise = (async () => {
-        await verifiedRaceSyncQueue;
-        if (countdownToken !== raceCountdownToken) return;
-        try {
-          const race = await startVerifiedRace(currentMaze.id);
-          if (countdownToken !== raceCountdownToken) {
-            if (race) queueVerifiedRaceAction('abandon', race);
-            return;
-          }
-          activeVerifiedRace = race;
-        } catch (error) {
-          if (countdownToken !== raceCountdownToken) return;
-          activeVerifiedRace = {
-            runId: null,
-            trace: [],
-            invalid: true,
-            failureReason: await getScoreVerificationErrorMessage(error)
-          };
-          console.error('Could not start a verified global leaderboard run:', error);
-        }
-      })();
-
       let count = 3;
       countdownNum.innerText = count;
       AudioEngine.playBeep(false);
@@ -5099,18 +5336,29 @@
           AudioEngine.playBeep(true);
           clearInterval(raceCountdownIntervalId);
           raceCountdownIntervalId = null;
+          const mazeIdToStart = currentMaze.id;
           (async () => {
             try {
-              await verifiedRacePreparationPromise;
+              await verifiedRaceSyncQueue;
               if (countdownToken !== raceCountdownToken) return;
-              if (activeVerifiedRace?.runId) await queueVerifiedRaceAction('resume', activeVerifiedRace);
+              const race = await startVerifiedRace(mazeIdToStart, false);
+              if (countdownToken !== raceCountdownToken) {
+                if (race) queueVerifiedRaceAction('abandon', race);
+                return;
+              }
+              activeVerifiedRace = race;
             } catch (error) {
               if (countdownToken !== raceCountdownToken) return;
-              if (activeVerifiedRace) {
-                activeVerifiedRace.invalid = true;
-                activeVerifiedRace.failureReason = await getScoreVerificationErrorMessage(error);
-              }
-              console.error('Could not activate the verified race session:', error);
+              activeVerifiedRace = {
+                runId: null,
+                trace: [],
+                invalid: true,
+                failureReason: await getScoreVerificationErrorMessage(error),
+                playerBestMs: null,
+                cutoffTimeMs: null,
+                needsUnlock: true
+              };
+              console.error('Could not start a verified global leaderboard run:', error);
             }
             if (countdownToken !== raceCountdownToken) return;
             countdownModal.classList.add('hidden');
@@ -6989,7 +7237,7 @@
       const submissionRequestId = ++scoreSubmissionRequestId;
       accountButton.classList.add('hidden');
       globalScoreStatus.textContent = 'Submitting to global leaderboard...';
-      submitGlobalScore(completedRace)
+      submitGlobalScore(completedRace, timeMs)
         .then(result => {
           if (submissionRequestId !== scoreSubmissionRequestId) return;
           if (!result.authenticated) {
@@ -7006,6 +7254,8 @@
             globalScoreStatus.textContent = `Top 100 time saved for ${result.username}.`;
           } else if (result.scoreStatus === 'not_better') {
             globalScoreStatus.textContent = 'Your saved Top 100 time is still faster.';
+          } else if (result.skippedEdgeVerification) {
+            globalScoreStatus.textContent = 'This time did not qualify for the Top 100 and was not saved online.';
           } else {
             globalScoreStatus.textContent = 'Verified, but this time did not qualify for the Top 100 and was not saved online.';
           }

@@ -50,8 +50,30 @@ the existing behavior. The trophy leaderboard continues to retain all players
 with positive totals, show the top 100, and calculate the signed-in player's
 rank against the full totals table.
 
-This migration only caps `account_best_scores`. The verifier also retains one
-`turbo_maze_verified_runs` row per race attempt, and no retention policy was
-provided for that history. It does not store the submitted movement trace, but
-the table can still grow with play volume; choose and implement a retention
-window separately before treating total database growth as bounded.
+This migration only caps `account_best_scores`.
+
+## Free-Tier High-Concurrency Scaling Deployment (`20261227000000`)
+
+To maximize concurrency and stay well within Supabase Free-Tier limits (500K
+monthly Edge Function invocations, shared Nano CPU, and 5 GB egress), deploy in
+this order:
+
+1. Run `migrations/20261227000000_scale_free_tier_race_verification.sql` in the
+   Supabase SQL Editor as the database owner. This adds:
+   - Direct PostgREST RPCs (`start_turbo_maze_run`, `sync_turbo_maze_run`) so
+     starting, pausing, resuming, and abandoning races use **0 Edge Function
+     invocations** and **0 GoTrue HTTP calls**.
+   - Deadlock-free 2-tier advisory locking (per-maze lock -> sorted per-player
+     locks) instead of the previous game-wide trophy refresh lock.
+   - Fixed `ORDER BY time_ms ASC ... OFFSET 99` Top-100 cutoff query,
+     idempotent finish receipts (`result_payload`), opportunistic 48-hour
+     abandoned-run cleanup, and aggressive autovacuum/HOT `fillfactor = 80` on
+     `turbo_maze_verified_runs`.
+2. Run `migrations/20261228000000_relax_time_constraints_and_rls_initplan.sql` in
+   the Supabase SQL Editor to remove the legacy `< 3600000` ms (1-hour) table
+   `CHECK` constraints, apply the `(SELECT auth.uid())` RLS `InitPlan` policy,
+   and drop the unused `lock_turbo_maze_trophy_refresh()` trigger function.
+3. Deploy `functions/verify-turbo-maze-score/index.ts` (adds local Web Crypto
+   JWKS/HMAC JWT verification + SHA-256 session caching, 2.5 MB / 60K-point
+   payload caps, and idempotent finish retries).
+4. Deploy the updated frontend (`index.html` and `sw.js`).
