@@ -124,6 +124,30 @@
       background: linear-gradient(180deg, #1e365c 0%, #142540 100%);
       border-color: rgba(255, 202, 40, 0.58);
     }
+    .google-auth-btn {
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5fb 100%);
+      color: #1a2233;
+      border: 1px solid rgba(216, 230, 248, 0.95);
+      box-shadow: 0 6px 16px rgba(3, 8, 18, 0.48), inset 0 1px 0 #ffffff;
+      transition: transform 0.14s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+    .google-auth-btn:hover:not(:disabled) {
+      background: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(30, 75, 133, 0.36), 0 4px 10px rgba(3, 8, 18, 0.45);
+    }
+    .google-auth-btn:active:not(:disabled) {
+      transform: translateY(0);
+      background: #eef3fa;
+    }
+    .google-auth-btn:focus-visible {
+      outline: 2px solid #ffca28;
+      outline-offset: 2px;
+    }
+    .google-auth-btn:disabled {
+      opacity: 0.75;
+      cursor: wait;
+    }
 
     /* Upgraded Motorsport Game Title Styling */
     .turbo-title-badge {
@@ -1726,123 +1750,165 @@
   </div>
 
   <!-- PLAYER ACCOUNT MODAL -->
-  <div id="modal-account" class="fixed inset-0 z-[100] bg-[#070c14]/76 backdrop-blur-[3px] hidden flex items-center justify-center p-4">
-    <div class="max-w-md w-full pit-panel rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto custom-scroll">
-      <div class="flex justify-between items-center border-b border-[#1e4b85]/45 pb-2">
-        <h2 class="text-lg font-bold text-[#f1f6fc] flex items-center gap-2">
-          <i class="fa-solid fa-id-card text-[#68a9f7]"></i> Driver Profile
+  <div id="modal-account" class="fixed inset-0 z-[100] bg-[#070c14]/78 backdrop-blur-[4px] hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="max-w-md w-full pit-panel rounded-2xl p-4 sm:p-5 space-y-3.5 max-h-[92vh] overflow-y-auto custom-scroll">
+      <!-- HEADER -->
+      <div class="flex justify-between items-center border-b border-[#1e4b85]/45 pb-2.5">
+        <h2 class="text-base sm:text-lg font-bold text-[#f1f6fc] flex items-center gap-2">
+          <span class="w-7 h-7 rounded-lg bg-[#1e4b85]/45 border border-[#4b91e8]/40 flex items-center justify-center text-[#68a9f7] text-xs">
+            <i class="fa-solid fa-id-card"></i>
+          </span>
+          <span>Driver Profile</span>
         </h2>
-        <button class="btn-close-modal text-[#9bb3d1] hover:text-[#f1f6fc] p-1" aria-label="Close profile panel">
-          <i class="fa-solid fa-xmark text-lg"></i>
+        <button class="btn-close-modal text-[#9bb3d1] hover:text-[#f1f6fc] w-7 h-7 rounded-lg hover:bg-[#1e4b85]/35 flex items-center justify-center transition" aria-label="Close profile panel">
+          <i class="fa-solid fa-xmark text-base"></i>
         </button>
       </div>
 
-      <!-- CAMPAIGN PROGRESS SUMMARY -->
+      <!-- UNIFIED DRIVER LICENSE & CAMPAIGN SUMMARY CARD -->
       <div class="pit-card rounded-xl p-3 space-y-2.5">
-        <div class="text-[10px] uppercase tracking-wider text-[#9bb3d1] font-bold">Campaign Progress</div>
-        <div class="space-y-1">
-          <div class="flex justify-between text-xs font-bold">
-            <span class="text-[#ffca28]"><i class="fa-solid fa-flag-checkered mr-1"></i>Standard</span>
-            <span id="profile-std-progress-text" class="text-[#f1f6fc] font-mono">Level 1 / 10,100</span>
+        <!-- Driver Identity Row -->
+        <div class="flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="profile-driver-avatar" class="w-9 h-9 rounded-xl bg-[#13253f] border border-[#4b91e8]/45 flex items-center justify-center text-[#ffca28] font-black text-sm shrink-0 shadow-inner">
+              <i class="fa-solid fa-helmet-safety text-xs"></i>
+            </div>
+            <div class="min-w-0">
+              <div id="account-current-username" class="font-bold text-[#f1f6fc] text-sm leading-tight truncate">Guest Driver</div>
+              <div id="account-current-email" class="text-[10px] text-[#8ea7c7] leading-tight truncate mt-0.5">Local profile · Sign in for cloud sync</div>
+            </div>
           </div>
-          <div class="w-full h-1.5 bg-[#070c14] rounded-full overflow-hidden border border-[#1e4b85]/40">
-            <div id="profile-std-progress-bar" class="h-full bg-[#f5b000]" style="width: 0%"></div>
-          </div>
+          <span id="profile-sync-badge" class="shrink-0 text-[9px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-full bg-[#132238] text-[#9bb3d1] border border-[#3b7dd1]/30">
+            Guest
+          </span>
         </div>
-        <div class="space-y-1">
-          <div class="flex justify-between text-xs font-bold">
-            <span class="text-[#7dd3fc]"><i class="fa-solid fa-moon mr-1"></i>Night Drive</span>
-            <span id="profile-dark-progress-text" class="text-[#f1f6fc] font-mono">Level 1 / 1,010</span>
-          </div>
-          <div class="w-full h-1.5 bg-[#070c14] rounded-full overflow-hidden border border-[#1e4b85]/40">
-            <div id="profile-dark-progress-bar" class="h-full bg-[#38bdf8]" style="width: 0%"></div>
-          </div>
-        </div>
-      </div>
 
-      <div id="account-signed-in-panel" class="hidden space-y-3">
-        <div class="pit-card rounded-xl p-3 text-center">
-          <div class="text-[10px] uppercase text-[#9bb3d1] font-bold">Signed in as</div>
-          <div id="account-current-username" class="font-bold text-[#ffca28] text-lg"></div>
-          <div id="account-current-email" class="text-[10px] text-[#9bb3d1]"></div>
-        </div>
-        <div class="pit-card rounded-xl p-3 text-center space-y-2">
-          <div>
-            <div class="text-[10px] uppercase tracking-wider text-[#9bb3d1] font-bold">Global Trophies</div>
-            <div id="account-trophy-total" class="font-black text-[#ffca28] text-xl">--</div>
-            <div id="account-trophy-rank" class="text-[10px] text-[#9bb3d1]">Loading trophy total...</div>
+        <!-- 2-Column Stage Progress Grid -->
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-[#070c14]/70 border border-[#1e4b85]/45 rounded-lg p-2 space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-[#ffca28] flex items-center gap-1">
+                <i class="fa-solid fa-flag-checkered text-[10px]"></i>Standard
+              </span>
+              <span id="profile-std-level-pill" class="text-[10px] font-extrabold font-mono px-1.5 py-0.5 rounded bg-[#f5b000]/15 text-[#ffca28] border border-[#f5b000]/35">LVL 1</span>
+            </div>
+            <div class="w-full h-1.5 bg-[#050911] rounded-full overflow-hidden border border-[#1e4b85]/40">
+              <div id="profile-std-progress-bar" class="h-full bg-gradient-to-r from-[#f5b000] to-[#ffd54f] rounded-full transition-all duration-300" style="width: 10%"></div>
+            </div>
+            <div id="profile-std-progress-text" class="text-[10px] text-[#8ea7c7] font-mono truncate">10×10 Stage · 1 / 10</div>
           </div>
-          <button id="profile-btn-trophy-leaderboard" type="button" class="w-full py-2 pit-btn-secondary rounded-lg text-xs font-bold flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-award text-[#ffca28]"></i>
-            <span>View Trophy Leaderboard</span>
+
+          <div class="bg-[#070c14]/70 border border-[#1e4b85]/45 rounded-lg p-2 space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-[#7dd3fc] flex items-center gap-1">
+                <i class="fa-solid fa-moon text-[10px]"></i>Night Drive
+              </span>
+              <span id="profile-dark-level-pill" class="text-[10px] font-extrabold font-mono px-1.5 py-0.5 rounded bg-[#38bdf8]/15 text-[#7dd3fc] border border-[#38bdf8]/35">LVL 1</span>
+            </div>
+            <div class="w-full h-1.5 bg-[#050911] rounded-full overflow-hidden border border-[#1e4b85]/40">
+              <div id="profile-dark-progress-bar" class="h-full bg-gradient-to-r from-[#0284c7] to-[#7dd3fc] rounded-full transition-all duration-300" style="width: 12%"></div>
+            </div>
+            <div id="profile-dark-progress-text" class="text-[10px] text-[#8ea7c7] font-mono truncate">10×10 Intro · 1 / 1,010</div>
+          </div>
+        </div>
+
+        <!-- Integrated Global Trophies & Leaderboard Bar -->
+        <div class="bg-[#070c14]/75 border border-[#1e4b85]/45 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <i class="fa-solid fa-trophy text-[#ffca28] text-xs shrink-0"></i>
+            <div class="min-w-0 flex items-baseline gap-1.5 flex-wrap">
+              <span id="account-trophy-total" class="font-black text-[#ffca28] text-sm font-mono leading-none">0</span>
+              <span id="account-trophy-rank" class="text-[10px] text-[#8ea7c7] truncate">Sign in to earn trophies</span>
+            </div>
+          </div>
+          <button id="profile-btn-trophy-leaderboard" type="button" class="shrink-0 px-2.5 py-1 pit-btn-secondary hover:border-[#ffca28]/55 hover:text-[#ffca28] rounded-md text-[11px] font-bold flex items-center gap-1 transition">
+            <span>Leaderboard</span>
+            <i class="fa-solid fa-chevron-right text-[9px] opacity-80"></i>
           </button>
         </div>
-        <button id="account-sign-out-button" class="w-full py-2.5 pit-btn-secondary font-bold rounded-xl text-sm">Sign Out</button>
       </div>
 
-      <div id="account-auth-panel" class="space-y-3">
-        <p class="text-[11px] text-[#9bb3d1]">Play as a guest, or sign in to save your best times under a unique username.</p>
-        <button id="profile-btn-trophy-leaderboard-guest" type="button" class="w-full py-2 pit-btn-secondary rounded-lg text-xs font-bold flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-award text-[#ffca28]"></i>
-          <span>View Trophy Leaderboard</span>
+      <!-- SIGNED-IN FOOTER PANEL -->
+      <div id="account-signed-in-panel" class="hidden space-y-2.5">
+        <div class="bg-[#091322]/85 border border-[#1e4b85]/40 rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] text-[#9bb3d1]">
+          <i class="fa-solid fa-cloud-arrow-up text-[#4b91e8] text-xs shrink-0"></i>
+          <span>Best times, trophies, and unlocked levels sync automatically across your devices.</span>
+        </div>
+        <button id="account-sign-out-button" type="button" class="w-full py-2 pit-btn-secondary hover:border-[#ff8a80]/50 hover:text-[#ffb4ab] font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+          <i class="fa-solid fa-arrow-right-from-bracket text-[11px]"></i>
+          <span>Sign Out</span>
         </button>
+      </div>
 
-        <div id="account-auth-tabs" class="grid grid-cols-2 gap-2">
-          <button type="button" id="account-tab-sign-in" class="py-2 pit-btn-primary rounded-lg text-xs font-bold">Sign In</button>
-          <button type="button" id="account-tab-sign-up" class="py-2 pit-btn-secondary rounded-lg text-xs font-bold">Create Account</button>
+      <!-- AUTHENTICATION PANEL -->
+      <div id="account-auth-panel" class="space-y-2.5">
+        <!-- Segmented Mode Switcher (Distinct from Primary Gold CTA) -->
+        <div id="account-auth-tabs" class="bg-[#070c14]/95 p-1 rounded-xl border border-[#1e4b85]/50 grid grid-cols-2 gap-1" role="tablist">
+          <button type="button" id="account-tab-sign-in" role="tab" aria-selected="true" class="py-1.5 rounded-lg text-xs font-bold transition bg-[#193358] text-[#f1f6fc] border border-[#4b91e8]/50 shadow-sm">Sign In</button>
+          <button type="button" id="account-tab-sign-up" role="tab" aria-selected="false" class="py-1.5 rounded-lg text-xs font-bold transition text-[#8ea7c7] hover:text-[#dce9f9] border border-transparent">Create Account</button>
         </div>
 
+        <!-- Official-Style Continue with Google Button -->
         <div id="account-google-row" class="space-y-2.5">
-          <button type="button" id="account-google-button" class="w-full py-2.5 px-3 rounded-xl bg-[#f1f6fc] hover:bg-white text-[#0b1322] font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow">
-            <i class="fa-brands fa-google text-[#ea4335] text-sm"></i>
-            <span>Continue with Google</span>
+          <button type="button" id="account-google-button" class="google-auth-btn group w-full py-2.5 px-3.5 rounded-xl font-bold text-xs sm:text-[13px] flex items-center justify-center gap-2.5 relative">
+            <svg id="account-google-icon" class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.49 12.275c0-.85-.075-1.675-.215-2.475H12v4.69h6.45c-.28 1.495-1.125 2.765-2.395 3.615v3.005h3.875c2.265-2.085 3.56-5.16 3.56-8.835z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.955-1.075 7.94-2.91l-3.875-3.005c-1.075.72-2.45 1.15-4.065 1.15-3.125 0-5.77-2.11-6.715-4.945H1.28v3.1C3.255 21.31 7.31 24 12 24z"/>
+              <path fill="#FBBC05" d="M5.285 14.29c-.24-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.61H1.28C.465 8.23 0 10.06 0 12s.465 3.77 1.28 5.39l4.005-3.1z"/>
+              <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.605 4.585 1.795l3.435-3.435C17.95 1.19 15.235 0 12 0 7.31 0 3.255 2.69 1.28 6.61l4.005 3.1C6.23 6.87 8.875 4.76 12 4.76z"/>
+            </svg>
+            <i id="account-google-spinner" class="fa-solid fa-circle-notch fa-spin text-[#1e4b85] text-sm hidden" aria-hidden="true"></i>
+            <span id="account-google-label" class="tracking-[-0.01em]">Continue with Google</span>
+            <i class="fa-solid fa-arrow-right text-[10px] text-[#5f6b7d] opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all"></i>
           </button>
-          <div class="flex items-center gap-2 text-[10px] uppercase tracking-wider text-[#6d87a8] font-bold">
+          <div class="flex items-center gap-2.5 text-[9px] uppercase tracking-widest text-[#6d87a8] font-bold">
             <div class="h-px bg-[#1e4b85]/50 flex-1"></div>
-            <span>or with email</span>
+            <span>or continue with email</span>
             <div class="h-px bg-[#1e4b85]/50 flex-1"></div>
           </div>
         </div>
 
-        <form id="account-auth-form" class="space-y-3">
+        <form id="account-auth-form" class="space-y-2.5">
           <div id="account-username-row" class="hidden">
-            <label for="account-username-input" class="block text-[10px] uppercase text-[#9bb3d1] font-bold mb-1">Unique Username</label>
+            <label for="account-username-input" class="block text-[10px] uppercase tracking-wider text-[#9bb3d1] font-bold mb-1">Unique Username</label>
             <input id="account-username-input" type="text" minlength="3" maxlength="14" autocomplete="username" pattern="[A-Za-z0-9_]+" placeholder="3-14 letters, numbers, or _" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl px-3 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
             <p id="account-username-status" class="text-[10px] text-[#9bb3d1] mt-1 hidden" aria-live="polite"></p>
           </div>
           <div>
-            <label for="account-email-input" class="block text-[10px] uppercase text-[#9bb3d1] font-bold mb-1">Email</label>
+            <label for="account-email-input" class="block text-[10px] uppercase tracking-wider text-[#9bb3d1] font-bold mb-1">Email</label>
             <input id="account-email-input" type="email" required autocomplete="email" placeholder="you@example.com" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl px-3 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
           </div>
           <div>
-            <label for="account-password-input" class="block text-[10px] uppercase text-[#9bb3d1] font-bold mb-1">Password</label>
+            <div class="flex items-center justify-between mb-1">
+              <label for="account-password-input" class="block text-[10px] uppercase tracking-wider text-[#9bb3d1] font-bold">Password</label>
+              <button id="account-forgot-password-button" type="button" class="text-[10px] font-semibold text-[#68a9f7] hover:text-[#93c5fd] hover:underline transition">Forgot password?</button>
+            </div>
             <div class="relative">
-              <input id="account-password-input" type="password" minlength="8" required autocomplete="current-password" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl pl-3 pr-9 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
+              <input id="account-password-input" type="password" minlength="8" required autocomplete="current-password" placeholder="Enter password" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl pl-3 pr-9 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
               <button type="button" class="toggle-password-btn absolute inset-y-0 right-0 px-2.5 text-[#9bb3d1] hover:text-[#f1f6fc]" data-target="account-password-input" aria-label="Show password">
                 <i class="fa-solid fa-eye text-xs"></i>
               </button>
             </div>
           </div>
           <div id="account-confirm-password-row" class="hidden">
-            <label for="account-confirm-password-input" class="block text-[10px] uppercase text-[#9bb3d1] font-bold mb-1">Confirm Password</label>
+            <label for="account-confirm-password-input" class="block text-[10px] uppercase tracking-wider text-[#9bb3d1] font-bold mb-1">Confirm Password</label>
             <div class="relative">
-              <input id="account-confirm-password-input" type="password" minlength="8" autocomplete="new-password" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl pl-3 pr-9 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
+              <input id="account-confirm-password-input" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter password" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl pl-3 pr-9 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
               <button type="button" class="toggle-password-btn absolute inset-y-0 right-0 px-2.5 text-[#9bb3d1] hover:text-[#f1f6fc]" data-target="account-confirm-password-input" aria-label="Show confirm password">
                 <i class="fa-solid fa-eye text-xs"></i>
               </button>
             </div>
           </div>
           <button id="account-submit-button" type="submit" class="w-full py-2.5 pit-btn-primary font-bold rounded-xl text-sm">Sign In</button>
-          <button id="account-forgot-password-button" type="button" class="w-full text-[10px] text-[#68a9f7] underline">Forgot password?</button>
         </form>
 
-        <form id="account-oauth-username-form" class="hidden space-y-3">
+        <form id="account-oauth-username-form" class="hidden space-y-2.5">
           <div class="pit-card rounded-xl p-3 space-y-1">
             <div class="text-xs font-bold text-[#ffca28]">Choose Your Unique Username</div>
             <p class="text-[11px] text-[#9bb3d1]">You're signed in with Google! Confirm or edit your driver name to finish.</p>
           </div>
           <div>
-            <label for="account-oauth-username-input" class="block text-[10px] uppercase text-[#9bb3d1] font-bold mb-1">Unique Username</label>
+            <label for="account-oauth-username-input" class="block text-[10px] uppercase tracking-wider text-[#9bb3d1] font-bold mb-1">Unique Username</label>
             <input id="account-oauth-username-input" type="text" minlength="3" maxlength="14" required autocomplete="username" pattern="[A-Za-z0-9_]+" placeholder="3-14 letters, numbers, or _" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl px-3 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
             <p id="account-oauth-username-status" class="text-[10px] text-[#9bb3d1] mt-1 hidden" aria-live="polite"></p>
           </div>
@@ -1850,10 +1916,10 @@
           <button type="button" id="account-oauth-sign-out-button" class="w-full text-[11px] text-[#9bb3d1] hover:text-[#f1f6fc] underline">Use a different account</button>
         </form>
 
-        <form id="account-password-reset-form" class="hidden space-y-3">
+        <form id="account-password-reset-form" class="hidden space-y-2.5">
           <p class="text-[11px] text-[#9bb3d1]">Choose a new password for your account.</p>
           <div>
-            <label for="account-new-password-input" class="block text-[10px] uppercase text-[#9bb3d1] font-bold mb-1">New Password</label>
+            <label for="account-new-password-input" class="block text-[10px] uppercase tracking-wider text-[#9bb3d1] font-bold mb-1">New Password</label>
             <div class="relative">
               <input id="account-new-password-input" type="password" minlength="8" required autocomplete="new-password" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl pl-3 pr-9 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
               <button type="button" class="toggle-password-btn absolute inset-y-0 right-0 px-2.5 text-[#9bb3d1] hover:text-[#f1f6fc]" data-target="account-new-password-input" aria-label="Show new password">
@@ -1862,7 +1928,7 @@
             </div>
           </div>
           <div>
-            <label for="account-new-password-confirm-input" class="block text-[10px] uppercase text-[#9bb3d1] font-bold mb-1">Confirm New Password</label>
+            <label for="account-new-password-confirm-input" class="block text-[10px] uppercase tracking-wider text-[#9bb3d1] font-bold mb-1">Confirm New Password</label>
             <div class="relative">
               <input id="account-new-password-confirm-input" type="password" minlength="8" required autocomplete="new-password" class="w-full bg-[#070c14] border border-[#3b7dd1]/45 rounded-xl pl-3 pr-9 py-2 text-[#f1f6fc] text-xs focus:outline-none focus:border-[#ffca28]">
               <button type="button" class="toggle-password-btn absolute inset-y-0 right-0 px-2.5 text-[#9bb3d1] hover:text-[#f1f6fc]" data-target="account-new-password-confirm-input" aria-label="Show confirm new password">
@@ -1872,9 +1938,9 @@
           </div>
           <button type="submit" class="w-full py-2.5 pit-btn-primary font-bold rounded-xl text-sm">Update Password</button>
         </form>
-
       </div>
-      <p id="account-auth-message" class="text-[11px] text-[#9bb3d1]" role="status" aria-live="polite"></p>
+
+      <p id="account-auth-message" class="hidden text-[11px] rounded-lg px-3 py-2 border" role="status" aria-live="polite"></p>
     </div>
   </div>
 
@@ -2572,8 +2638,16 @@
 
     function setAccountMessage(message, type = 'info') {
       const messageEl = document.getElementById('account-auth-message');
-      messageEl.textContent = message;
-      messageEl.className = `text-[11px] ${type === 'error' ? 'text-[#ff8a80]' : 'text-[#9bb3d1]'}`;
+      if (!messageEl) return;
+      const trimmed = String(message || '').trim();
+      messageEl.textContent = trimmed;
+      if (!trimmed) {
+        messageEl.className = 'hidden text-[11px] rounded-lg px-3 py-2 border';
+        return;
+      }
+      messageEl.className = type === 'error'
+        ? 'text-[11px] rounded-lg px-3 py-2 border bg-[#3b1219]/75 border-[#ff8a80]/40 text-[#ffb4ab]'
+        : 'text-[11px] rounded-lg px-3 py-2 border bg-[#10223b]/85 border-[#4b91e8]/35 text-[#c2d4ea]';
     }
 
     function renderCurrentPlayerTrophySummary() {
@@ -2586,22 +2660,28 @@
 
       let totalText = '--';
       let rankText = 'Loading trophy total...';
+      let accountRankText = 'Trophies · Loading...';
       if (!signedIn) {
         totalText = '0';
         rankText = 'Sign in to earn global trophies.';
+        accountRankText = 'Trophies · Sign in to rank';
       } else if (status === 'error') {
         rankText = 'Trophy total unavailable.';
+        accountRankText = 'Trophies · Unavailable';
       } else if (status === 'ready') {
         totalText = total.toLocaleString();
         rankText = rank
           ? `Global position #${rank.toLocaleString()}`
           : 'Unranked · 0 trophies';
+        accountRankText = rank
+          ? `Trophies · #${rank.toLocaleString()} Global`
+          : 'Trophies · Unranked';
       }
 
       menuTotal.textContent = totalText;
       menuRank.textContent = rankText;
       accountTotal.textContent = totalText;
-      accountRank.textContent = rankText;
+      accountRank.textContent = accountRankText;
     }
 
     function getTutorialControlDescription() {
@@ -3256,6 +3336,38 @@
       return loadPromise;
     }
 
+    function getProfileStageProgressSummary(levelNum, mode) {
+      const thresholds = mode === 'dark'
+        ? [[1, 10], [5, 20], [14, 30], [30, 40], [55, 50], [91, 60], [140, 70], [204, 80], [285, 90], [385, 100], [610, 150], [1010, 200]]
+        : [[10, 10], [50, 20], [140, 30], [300, 40], [550, 50], [910, 60], [1400, 70], [2040, 80], [2850, 90], [3850, 100], [6100, 150], [10100, 200]];
+      const totalMax = mode === 'dark' ? 1010 : 10100;
+      const clamped = Math.max(1, Math.min(totalMax, Number(levelNum) || 1));
+
+      let prevMax = 0;
+      for (const [stageMax, size] of thresholds) {
+        if (clamped <= stageMax) {
+          const span = stageMax - prevMax;
+          if (span <= 1) {
+            return {
+              percent: 12,
+              caption: `${size}×${size} Intro · ${clamped.toLocaleString()} / ${totalMax.toLocaleString()}`
+            };
+          }
+          const stageProgress = ((clamped - prevMax) / span) * 100;
+          return {
+            percent: Math.min(100, Math.max(8, stageProgress)),
+            caption: `${size}×${size} Stage · ${clamped.toLocaleString()} / ${stageMax.toLocaleString()}`
+          };
+        }
+        prevMax = stageMax;
+      }
+
+      return {
+        percent: 100,
+        caption: `200×200 Stage · ${clamped.toLocaleString()} / ${totalMax.toLocaleString()}`
+      };
+    }
+
     function updateMenuAndProfileSummary() {
       const stdLevel = getMaxUnlockedLevel('standard');
       const darkLevel = getMaxUnlockedLevel('dark');
@@ -3265,14 +3377,23 @@
       if (stdBadge) stdBadge.textContent = `Level ${stdLevel}`;
       if (darkBadge) darkBadge.textContent = `Night Level ${darkLevel}`;
 
+      const stdPill = document.getElementById('profile-std-level-pill');
       const stdText = document.getElementById('profile-std-progress-text');
       const stdBar = document.getElementById('profile-std-progress-bar');
+      const darkPill = document.getElementById('profile-dark-level-pill');
       const darkText = document.getElementById('profile-dark-progress-text');
       const darkBar = document.getElementById('profile-dark-progress-bar');
-      if (stdText) stdText.textContent = `Level ${stdLevel.toLocaleString()} / 10,100`;
-      if (stdBar) stdBar.style.width = `${Math.min(100, Math.max(1, (stdLevel / 10100) * 100)).toFixed(2)}%`;
-      if (darkText) darkText.textContent = `Level ${darkLevel.toLocaleString()} / 1,010`;
-      if (darkBar) darkBar.style.width = `${Math.min(100, Math.max(1, (darkLevel / 1010) * 100)).toFixed(2)}%`;
+
+      const stdStage = getProfileStageProgressSummary(stdLevel, 'standard');
+      const darkStage = getProfileStageProgressSummary(darkLevel, 'dark');
+
+      if (stdPill) stdPill.textContent = `LVL ${stdLevel.toLocaleString()}`;
+      if (stdText) stdText.textContent = stdStage.caption;
+      if (stdBar) stdBar.style.width = `${stdStage.percent.toFixed(1)}%`;
+
+      if (darkPill) darkPill.textContent = `LVL ${darkLevel.toLocaleString()}`;
+      if (darkText) darkText.textContent = darkStage.caption;
+      if (darkBar) darkBar.style.width = `${darkStage.percent.toFixed(1)}%`;
 
       const carDot = document.getElementById('menu-garage-car-dot');
       const carName = document.getElementById('menu-garage-car-name');
@@ -3349,10 +3470,12 @@
 
     function updateAccountUI() {
       const hasAccount = Boolean(currentAuthSession?.user && currentPlayerProfile);
+      const isSignedInPendingProfile = Boolean(currentAuthSession?.user && !currentPlayerProfile);
       const isPasswordReset = accountAuthMode === 'reset';
       const isOAuthUsername = accountAuthMode === 'oauth-username';
       const showAuthMain = !isPasswordReset && !isOAuthUsername;
       const profileNameEl = document.getElementById('menu-profile-name');
+      const guestName = (playerSettings.playerName || '').trim() || 'Guest Driver';
 
       if (profileNameEl) {
         if (currentPlayerProfile) {
@@ -3360,7 +3483,7 @@
         } else if (currentAuthSession?.user) {
           profileNameEl.textContent = 'Setup Needed';
         } else {
-          profileNameEl.textContent = playerSettings.playerName || 'Guest Driver';
+          profileNameEl.textContent = guestName;
         }
       }
 
@@ -3372,10 +3495,35 @@
       document.getElementById('account-oauth-username-form').classList.toggle('hidden', !isOAuthUsername);
       document.getElementById('account-password-reset-form').classList.toggle('hidden', !isPasswordReset);
 
+      const headerUsername = document.getElementById('account-current-username');
+      const headerEmail = document.getElementById('account-current-email');
+      const syncBadge = document.getElementById('profile-sync-badge');
+      const avatarEl = document.getElementById('profile-driver-avatar');
+
       if (hasAccount) {
-        document.getElementById('account-current-username').textContent = currentPlayerProfile.username;
-        document.getElementById('account-current-email').textContent = currentAuthSession.user.email || '';
+        const uname = currentPlayerProfile.username;
+        headerUsername.textContent = `@${uname}`;
+        headerUsername.className = 'font-bold text-[#ffca28] text-sm leading-tight truncate';
+        headerEmail.textContent = currentAuthSession.user.email || 'Verified Driver Account';
+        syncBadge.textContent = 'Cloud Synced';
+        syncBadge.className = 'shrink-0 text-[9px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/35';
+        avatarEl.textContent = uname.charAt(0).toUpperCase();
+      } else if (isSignedInPendingProfile) {
+        headerUsername.textContent = 'Finish Driver Setup';
+        headerUsername.className = 'font-bold text-[#ffca28] text-sm leading-tight truncate';
+        headerEmail.textContent = currentAuthSession.user.email || 'Choose a unique username below';
+        syncBadge.textContent = 'Almost Ready';
+        syncBadge.className = 'shrink-0 text-[9px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-full bg-[#f5b000]/15 text-[#ffca28] border border-[#f5b000]/40';
+        avatarEl.innerHTML = '<i class="fa-solid fa-user-pen text-xs"></i>';
+      } else {
+        headerUsername.textContent = guestName;
+        headerUsername.className = 'font-bold text-[#f1f6fc] text-sm leading-tight truncate';
+        headerEmail.textContent = 'Local profile · Sign in to save global scores';
+        syncBadge.textContent = 'Guest · Local';
+        syncBadge.className = 'shrink-0 text-[9px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-full bg-[#132238] text-[#9bb3d1] border border-[#3b7dd1]/30';
+        avatarEl.innerHTML = '<i class="fa-solid fa-helmet-safety text-xs"></i>';
       }
+
       updateMenuAndProfileSummary();
       renderCurrentPlayerTrophySummary();
     }
@@ -3386,6 +3534,8 @@
       const usernameInput = document.getElementById('account-username-input');
       const confirmPasswordInput = document.getElementById('account-confirm-password-input');
       const passwordInput = document.getElementById('account-password-input');
+      const signInTab = document.getElementById('account-tab-sign-in');
+      const signUpTab = document.getElementById('account-tab-sign-up');
 
       document.getElementById('account-username-row').classList.toggle('hidden', !isSignUp);
       document.getElementById('account-confirm-password-row').classList.toggle('hidden', !isSignUp);
@@ -3393,14 +3543,16 @@
       confirmPasswordInput.required = isSignUp;
       passwordInput.minLength = isSignUp ? 8 : 0;
       passwordInput.autocomplete = isSignUp ? 'new-password' : 'current-password';
+      passwordInput.placeholder = isSignUp ? 'At least 8 characters' : 'Enter password';
       document.getElementById('account-submit-button').textContent = isSignUp ? 'Create Account' : 'Sign In';
       document.getElementById('account-forgot-password-button').classList.toggle('hidden', isSignUp);
-      document.getElementById('account-tab-sign-in').className = mode === 'sign-in'
-        ? 'py-2 pit-btn-primary rounded-lg text-xs font-bold'
-        : 'py-2 pit-btn-secondary rounded-lg text-xs font-bold';
-      document.getElementById('account-tab-sign-up').className = isSignUp
-        ? 'py-2 pit-btn-primary rounded-lg text-xs font-bold'
-        : 'py-2 pit-btn-secondary rounded-lg text-xs font-bold';
+
+      const activeTabClass = 'py-1.5 rounded-lg text-xs font-bold transition bg-[#193358] text-[#f1f6fc] border border-[#4b91e8]/55 shadow-sm';
+      const inactiveTabClass = 'py-1.5 rounded-lg text-xs font-bold transition text-[#8ea7c7] hover:text-[#dce9f9] border border-transparent';
+      signInTab.className = mode === 'sign-in' ? activeTabClass : inactiveTabClass;
+      signUpTab.className = isSignUp ? activeTabClass : inactiveTabClass;
+      signInTab.setAttribute('aria-selected', mode === 'sign-in' ? 'true' : 'false');
+      signUpTab.setAttribute('aria-selected', isSignUp ? 'true' : 'false');
 
       if (isSignUp && !usernameInput.value.trim() && playerSettings.playerName) {
         const candidate = sanitizeUsernameCandidate(playerSettings.playerName);
@@ -3623,7 +3775,23 @@
         setAccountMessage('Account services are unavailable right now.', 'error');
         return;
       }
-      setAccountMessage('Opening Google sign-in...');
+      const googleBtn = document.getElementById('account-google-button');
+      const googleIcon = document.getElementById('account-google-icon');
+      const googleSpinner = document.getElementById('account-google-spinner');
+      const googleLabel = document.getElementById('account-google-label');
+      const resetGoogleBtn = () => {
+        if (googleBtn) googleBtn.disabled = false;
+        if (googleIcon) googleIcon.classList.remove('hidden');
+        if (googleSpinner) googleSpinner.classList.add('hidden');
+        if (googleLabel) googleLabel.textContent = 'Continue with Google';
+      };
+
+      if (googleBtn) googleBtn.disabled = true;
+      if (googleIcon) googleIcon.classList.add('hidden');
+      if (googleSpinner) googleSpinner.classList.remove('hidden');
+      if (googleLabel) googleLabel.textContent = 'Connecting to Google...';
+      setAccountMessage('');
+
       try {
         const { error } = await supabaseClient.auth.signInWithOAuth({
           provider: 'google',
@@ -3633,6 +3801,7 @@
         });
         if (error) throw error;
       } catch (error) {
+        resetGoogleBtn();
         console.error('Google sign-in failed:', error);
         setAccountMessage(error.message || 'Google sign-in failed.', 'error');
       }
@@ -7528,10 +7697,6 @@
       });
 
       bindAction('profile-btn-trophy-leaderboard', () => {
-        document.getElementById('modal-trophy-leaderboard').classList.remove('hidden');
-        renderTrophyLeaderboard();
-      });
-      bindAction('profile-btn-trophy-leaderboard-guest', () => {
         document.getElementById('modal-trophy-leaderboard').classList.remove('hidden');
         renderTrophyLeaderboard();
       });
