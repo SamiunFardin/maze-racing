@@ -2362,6 +2362,15 @@
       car.y = snapshot.car.y;
       car.angle = snapshot.car.angle;
       car.speed = Math.max(-car.maxSpeed, Math.min(car.maxSpeed, snapshot.car.speed));
+      car.moveVx = Math.sin(car.angle) * car.speed;
+      car.moveVy = -Math.cos(car.angle) * car.speed;
+      car.recoilDirX = 0;
+      car.recoilDirY = 0;
+      car.recoilDistance = 0;
+      car.recoilDuration = 0;
+      car.recoilRemaining = 0;
+      car.recoilLockThrottle = false;
+      car.collisionFlashTimer = 0;
       car.isColliding = false;
       carTrailPath = restoredTrail;
       exhaustParticles = [];
@@ -3199,6 +3208,15 @@
       car.y = (currentMaze.start.y + 0.5) * TILE_SIZE;
       car.speed = 0;
       car.angle = 0;
+      car.moveVx = 0;
+      car.moveVy = 0;
+      car.recoilDirX = 0;
+      car.recoilDirY = 0;
+      car.recoilDistance = 0;
+      car.recoilDuration = 0;
+      car.recoilRemaining = 0;
+      car.recoilLockThrottle = false;
+      car.collisionFlashTimer = 0;
       car.isColliding = false;
       carTrailPath.push({ x: car.x, y: car.y });
       elapsedTime = 0;
@@ -4427,7 +4445,7 @@
         name: 'Starter Buggy',
         desc: 'Lightweight off-road buggy with exposed suspension and agile cornering.',
         width: 24, height: 42,
-        stats: { maxSpeed: 5.2, accel: 0.040, friction: 0.985, turnSpeed: 0.035 },
+        stats: { maxSpeed: 4.0, accel: 0.025, friction: 0.950, turnSpeed: 0.025 },
         ranges: {
           maxSpeed: { min: 4.0, max: 7.0, step: 0.1, dec: 1 },
           accel: { min: 0.025, max: 0.070, step: 0.001, dec: 3 },
@@ -4440,7 +4458,7 @@
         name: 'Coupe GT',
         desc: 'Balanced touring racer with sculpted aero hood and composed grip.',
         width: 28, height: 48,
-        stats: { maxSpeed: 6.8, accel: 0.060, friction: 0.988, turnSpeed: 0.045 },
+        stats: { maxSpeed: 5.5, accel: 0.040, friction: 0.965, turnSpeed: 0.035 },
         ranges: {
           maxSpeed: { min: 5.5, max: 8.8, step: 0.1, dec: 1 },
           accel: { min: 0.040, max: 0.095, step: 0.001, dec: 3 },
@@ -4453,7 +4471,7 @@
         name: 'Apex Supercar',
         desc: 'Mid-engine aerodynamic racer built for razor-sharp apex turns.',
         width: 30, height: 50,
-        stats: { maxSpeed: 9.2, accel: 0.095, friction: 0.995, turnSpeed: 0.075 },
+        stats: { maxSpeed: 7.5, accel: 0.065, friction: 0.980, turnSpeed: 0.050 },
         ranges: {
           maxSpeed: { min: 7.5, max: 12.0, step: 0.1, dec: 1 },
           accel: { min: 0.065, max: 0.140, step: 0.001, dec: 3 },
@@ -4466,7 +4484,7 @@
         name: 'Viper Muscle',
         desc: 'Heavy torque V8 machine with twin supercharger vents and raw thrust.',
         width: 32, height: 52,
-        stats: { maxSpeed: 9.8, accel: 0.120, friction: 0.970, turnSpeed: 0.038 },
+        stats: { maxSpeed: 8.0, accel: 0.090, friction: 0.930, turnSpeed: 0.025 },
         ranges: {
           maxSpeed: { min: 8.0, max: 13.0, step: 0.1, dec: 1 },
           accel: { min: 0.090, max: 0.160, step: 0.001, dec: 3 },
@@ -4521,7 +4539,7 @@
         key: 'friction',
         label: 'Momentum Retention',
         dec: 3,
-        description: 'Controls coasting when you release the throttle. Higher preserves speed longer; lower slows down sooner.'
+        description: 'Controls coasting when you release the throttle. Higher glides longer after the initial speed drop; lower slows down sooner.'
       },
       {
         key: 'turnSpeed',
@@ -4582,12 +4600,21 @@
       y: 0,
       angle: 0,
       speed: 0,
+      moveVx: 0,
+      moveVy: 0,
+      recoilDirX: 0,
+      recoilDirY: 0,
+      recoilDistance: 0,
+      recoilDuration: 0,
+      recoilRemaining: 0,
+      recoilLockThrottle: false,
+      collisionFlashTimer: 0,
       width: 24,
       height: 42,
-      maxSpeed: 5.2,
-      accel: 0.040,
-      friction: 0.985,
-      turnSpeed: 0.035,
+      maxSpeed: 4.0,
+      accel: 0.025,
+      friction: 0.950,
+      turnSpeed: 0.025,
       isColliding: false
     };
 
@@ -5471,6 +5498,15 @@
       car.y = (currentMaze.start.y + 0.5) * TILE_SIZE;
       car.speed = 0;
       car.angle = 0;
+      car.moveVx = 0;
+      car.moveVy = 0;
+      car.recoilDirX = 0;
+      car.recoilDirY = 0;
+      car.recoilDistance = 0;
+      car.recoilDuration = 0;
+      car.recoilRemaining = 0;
+      car.recoilLockThrottle = false;
+      car.collisionFlashTimer = 0;
       car.isColliding = false;
 
       carTrailPath.push({ x: car.x, y: car.y });
@@ -5981,18 +6017,30 @@
         if (inputs.brake) forwardInput = -0.5;
       }
 
-      const isAccelerating = Math.abs(forwardInput) > 0.05;
+      const throttleLockedByRecoil = car.recoilRemaining > 0 && car.recoilLockThrottle;
+      const effectiveForwardInput = throttleLockedByRecoil ? 0 : forwardInput;
+      const isAccelerating = Math.abs(effectiveForwardInput) > 0.05;
+      const rawThrottleHeld = Math.abs(forwardInput) > 0.05;
       AudioEngine.updateEngineSound(car.speed, car.maxSpeed, isAccelerating);
 
-      if (Math.abs(car.speed) > 0.1) {
-        car.angle += turnInput * car.turnSpeed * timeScale * (car.speed > 0 ? 1 : -1);
+      // 1. Steering across all speeds: 80% authority when parked (0 speed), ramping smoothly to 100% once rolling
+      const absTurn = Math.abs(turnInput);
+      const preSteerAbsSpeed = Math.abs(car.speed);
+      if (absTurn > 0.001) {
+        const steerAuthority = 0.80 + 0.20 * Math.min(1, preSteerAbsSpeed / 0.6);
+        const steerDir = car.speed < -0.02 ? -1 : 1;
+        car.angle += turnInput * car.turnSpeed * steerAuthority * steerDir * timeScale;
       }
 
+      // 2. Throttle / Brake vs Hyperbolic Long-Tail Coasting Curve
       if (isAccelerating) {
-        if (forwardInput > 0) {
-          car.speed = Math.min(car.speed + (car.accel * forwardInput * timeScale), car.maxSpeed * forwardInput);
+        if (effectiveForwardInput > 0) {
+          car.speed = Math.min(
+            car.speed + (car.accel * effectiveForwardInput * timeScale),
+            car.maxSpeed * effectiveForwardInput
+          );
           const speedRatio = Math.min(1, Math.abs(car.speed) / Math.max(1, car.maxSpeed));
-          const spawnChance = 0.45 + forwardInput * 0.45;
+          const spawnChance = 0.45 + effectiveForwardInput * 0.45;
           if (!playerSettings.lowEffects && Math.random() < spawnChance) {
             const rearDist = car.height * 0.5 + 2;
             const backCenterX = car.x - Math.sin(car.angle) * rearDist;
@@ -6005,7 +6053,7 @@
               if (Math.random() > 0.72) return;
               const px = backCenterX + perpX * (side * pipeSpread) + (Math.random() - 0.5) * 2;
               const py = backCenterY + perpY * (side * pipeSpread) + (Math.random() - 0.5) * 2;
-              const jetSpeed = 1.6 + forwardInput * 2.2 + Math.random() * 1.4;
+              const jetSpeed = 1.6 + effectiveForwardInput * 2.2 + Math.random() * 1.4;
               const spreadAngle = car.angle + (Math.random() - 0.5) * 0.36;
 
               exhaustParticles.push({
@@ -6020,7 +6068,7 @@
                 growth: 0.22 + Math.random() * 0.14
               });
 
-              if (forwardInput > 0.65 && (speedRatio > 0.68 || Math.random() < 0.28)) {
+              if (effectiveForwardInput > 0.65 && (speedRatio > 0.68 || Math.random() < 0.28)) {
                 exhaustParticles.push({
                   kind: 'flame',
                   x: px,
@@ -6036,12 +6084,44 @@
             });
           }
         } else {
-          car.speed = Math.max(car.speed + (car.accel * forwardInput * 1.3 * timeScale), -car.maxSpeed * 0.4 * Math.abs(forwardInput));
+          // Braking while rolling forward stops cleanly before engaging reverse
+          if (car.speed > 0) {
+            car.speed = Math.max(0, car.speed + (car.accel * effectiveForwardInput * 1.85 * timeScale));
+          } else {
+            car.speed = Math.max(
+              car.speed + (car.accel * effectiveForwardInput * 1.3 * timeScale),
+              -car.maxSpeed * 0.4 * Math.abs(effectiveForwardInput)
+            );
+          }
         }
-      } else {
-        car.speed *= Math.pow(car.friction, timeScale);
+      } else if (car.speed !== 0) {
+        // Hyperbolic quadratic drag (-c * v * |v|) drops high speed quickly, while a tiny
+        // rolling floor (-eps) stretches low-speed coasting into a smooth ~11-18s tail to 0.
+        const retentionNorm = Math.max(0, Math.min(1, (car.friction - 0.930) / (0.999 - 0.930)));
+        const quadDrag = 0.0052 - 0.0038 * retentionNorm;
+        const linearFloor = 0.00052 - 0.00038 * retentionNorm;
+
+        const sign = car.speed > 0 ? 1 : -1;
+        let absV = Math.abs(car.speed);
+        absV = absV / (1 + quadDrag * absV * timeScale);
+        absV = Math.max(0, absV - linearFloor * timeScale);
+        car.speed = absV < 0.0005 ? 0 : sign * absV;
       }
 
+      // 3. Steering tire-scrub slows the car down across ALL speeds
+      if (absTurn > 0.01 && car.speed !== 0) {
+        const sign = car.speed > 0 ? 1 : -1;
+        let absV = Math.abs(car.speed);
+        const scrubRate = isAccelerating ? 0.0032 : 0.0105;
+        absV *= Math.pow(1 - scrubRate * absTurn, timeScale);
+        if (!isAccelerating) {
+          absV = absV / (1 + 0.0016 * absTurn * absV * timeScale);
+          absV = Math.max(0, absV - 0.00032 * absTurn * timeScale);
+        }
+        car.speed = absV < 0.0005 ? 0 : sign * absV;
+      }
+
+      // 4. Exhaust particles update
       for (let i = exhaustParticles.length - 1; i >= 0; i--) {
         const p = exhaustParticles[i];
         p.x += p.vx * timeScale;
@@ -6053,43 +6133,190 @@
         if (p.life <= 0) exhaustParticles.splice(i, 1);
       }
 
-      const vx = Math.sin(car.angle) * car.speed * timeScale;
-      const vy = -Math.cos(car.angle) * car.speed * timeScale;
+      // 5. Travel velocity vector: 100% pure nose grip at low speed, subtle tire-slip inertia at high speed
+      const noseDirX = Math.sin(car.angle);
+      const noseDirY = -Math.cos(car.angle);
+      const targetVx = noseDirX * car.speed;
+      const targetVy = noseDirY * car.speed;
+      const absSpeedNow = Math.abs(car.speed);
 
-      const nextX = car.x + vx;
-      const nextY = car.y + vy;
+      if (absSpeedNow === 0) {
+        car.moveVx = 0;
+        car.moveVy = 0;
+      } else if (absSpeedNow <= 3.4) {
+        car.moveVx = targetVx;
+        car.moveVy = targetVy;
+      } else {
+        const highSpeedFactor = Math.min(1, (absSpeedNow - 3.4) / 8.6);
+        const perFrameRetention = 0.74 * highSpeedFactor;
+        const blendAlpha = 1 - Math.pow(perFrameRetention, timeScale);
+        car.moveVx += (targetVx - car.moveVx) * blendAlpha;
+        car.moveVy += (targetVy - car.moveVy) * blendAlpha;
+        // Clamp vector magnitude to current scalar speed so slide never adds extra energy
+        const currentVecMag = Math.hypot(car.moveVx, car.moveVy);
+        if (currentVecMag > absSpeedNow && currentVecMag > 0.0001) {
+          const scale = absSpeedNow / currentVecMag;
+          car.moveVx *= scale;
+          car.moveVy *= scale;
+        }
+      }
 
-      const checkCollision = (px, py) => {
+      const checkTileWall = (px, py) => {
         const col = Math.floor(px / TILE_SIZE);
         const row = Math.floor(py / TILE_SIZE);
         if (row < 0 || row >= currentMaze.rows || col < 0 || col >= currentMaze.cols) return true;
         return currentMaze.grid[row][col] === 1;
       };
 
-      const collisionRadius = car.width * 0.55;
-      let collidedThisFactor = false;
+      const collisionRadius = car.width * 0.52;
+      const isBodyBlockedAt = (cx, cy) => (
+        checkTileWall(cx - collisionRadius, cy - collisionRadius)
+        || checkTileWall(cx + collisionRadius, cy - collisionRadius)
+        || checkTileWall(cx - collisionRadius, cy + collisionRadius)
+        || checkTileWall(cx + collisionRadius, cy + collisionRadius)
+      );
 
-      if (!checkCollision(nextX + (vx > 0 ? collisionRadius : -collisionRadius), car.y)) {
-        car.x = nextX;
-      } else {
-        if (Math.abs(car.speed) > 2.0 && !car.isColliding) {
-          AudioEngine.playCrash();
+      const startCollisionRecoil = (dirX, dirY, distancePx, durationSec, lockThrottle) => {
+        const mag = Math.hypot(dirX, dirY);
+        if (mag < 0.0001 || distancePx <= 0 || durationSec <= 0) return;
+        car.recoilDirX = dirX / mag;
+        car.recoilDirY = dirY / mag;
+        car.recoilDistance = distancePx;
+        car.recoilDuration = durationSec;
+        car.recoilRemaining = durationSec;
+        car.recoilLockThrottle = lockThrottle;
+      };
+
+      // 6. Execute short damped knockback recoil (if active) and stop backward speed immediately at 0
+      if (car.recoilRemaining > 0) {
+        const prevRem = car.recoilRemaining;
+        const nextRem = Math.max(0, prevRem - dt);
+        const dur = Math.max(0.001, car.recoilDuration);
+        // Exact integral of linearly decaying recoil u(t) = (2*D/T)*(t_rem/T) over [nextRem, prevRem]
+        const stepDist = car.recoilDistance * ((prevRem * prevRem - nextRem * nextRem) / (dur * dur));
+        const rdx = car.recoilDirX * stepDist;
+        const rdy = car.recoilDirY * stepDist;
+
+        let movedRecoil = false;
+        if (Math.abs(rdx) > 0.0001 && !isBodyBlockedAt(car.x + rdx, car.y)) {
+          car.x += rdx;
+          movedRecoil = true;
         }
-        car.speed = Math.abs(car.speed) > 0.5 ? -car.speed * 0.15 : 0;
-        collidedThisFactor = true;
+        if (Math.abs(rdy) > 0.0001 && !isBodyBlockedAt(car.x, car.y + rdy)) {
+          car.y += rdy;
+          movedRecoil = true;
+        }
+
+        car.recoilRemaining = movedRecoil ? nextRem : 0;
+        if (car.recoilRemaining <= 0) {
+          car.recoilRemaining = 0;
+          car.recoilDistance = 0;
+          car.recoilLockThrottle = false;
+        }
       }
 
-      if (!checkCollision(car.x, nextY + (vy > 0 ? collisionRadius : -collisionRadius))) {
-        car.y = nextY;
-      } else {
-        if (Math.abs(car.speed) > 2.0 && !car.isColliding) {
-          AudioEngine.playCrash();
+      // 7. 3-Stage Angle & Speed-Proportional Wall Collision
+      const stepX = car.moveVx * timeScale;
+      const stepY = car.moveVy * timeScale;
+      const moveSpeed = Math.hypot(car.moveVx, car.moveVy);
+      let collidedThisFrame = false;
+
+      if (moveSpeed > 0.0001) {
+        let blockedX = Math.abs(stepX) > 0.00001 && isBodyBlockedAt(car.x + stepX, car.y);
+        let blockedY = Math.abs(stepY) > 0.00001 && isBodyBlockedAt(car.x, car.y + stepY);
+
+        // Catch diagonal-only outside corner tip clip when X and Y alone were clear
+        if (!blockedX && !blockedY && isBodyBlockedAt(car.x + stepX, car.y + stepY)) {
+          if (Math.abs(stepX) <= Math.abs(stepY)) {
+            blockedX = true;
+          } else {
+            blockedY = true;
+          }
         }
-        car.speed = Math.abs(car.speed) > 0.5 ? -car.speed * 0.15 : 0;
-        collidedThisFactor = true;
+
+        if (!blockedX && !blockedY) {
+          car.x += stepX;
+          car.y += stepY;
+        } else {
+          collidedThisFrame = true;
+          const normVx = car.moveVx / moveSpeed;
+          const normVy = car.moveVy / moveSpeed;
+
+          if (blockedX && blockedY) {
+            // Inside corner / dead-end pocket -> Always Stage 3 (Direct Hit)
+            if (moveSpeed > 1.6 && car.collisionFlashTimer <= 0) {
+              AudioEngine.playCrash();
+            }
+            const nx = stepX !== 0 ? -Math.sign(stepX) : -normVx;
+            const ny = stepY !== 0 ? -Math.sign(stepY) : -normVy;
+            const knockDist = Math.max(2.0, Math.min(22.0, 1.8 + 1.55 * moveSpeed));
+            const knockDur = Math.max(0.075, Math.min(0.135, 0.075 + 0.0045 * moveSpeed));
+            car.speed = 0;
+            car.moveVx = 0;
+            car.moveVy = 0;
+            car.collisionFlashTimer = 0.16;
+            startCollisionRecoil(0.65 * nx - 0.35 * normVx, 0.65 * ny - 0.35 * normVy, knockDist, knockDur, true);
+          } else {
+            // Single-axis wall hit: measure exact impact angle sin(theta) = v_into_wall / |v|
+            const nx = blockedX ? -Math.sign(stepX || normVx || 1) : 0;
+            const ny = blockedY ? -Math.sign(stepY || normVy || 1) : 0;
+            const normalImpactSpeed = blockedX ? Math.abs(car.moveVx) : Math.abs(car.moveVy);
+            const sinTheta = Math.min(1, normalImpactSpeed / moveSpeed);
+
+            if (sinTheta < 0.375) {
+              // STAGE 1 (< ~22°): Shallow side graze -> smooth wall-slide along open axis
+              if (blockedX) {
+                if (!isBodyBlockedAt(car.x, car.y + stepY)) car.y += stepY;
+                car.moveVx = 0;
+                if (!isBodyBlockedAt(car.x + nx * 0.6, car.y)) car.x += nx * 0.6;
+              } else {
+                if (!isBodyBlockedAt(car.x + stepX, car.y)) car.x += stepX;
+                car.moveVy = 0;
+                if (!isBodyBlockedAt(car.x, car.y + ny * 0.6)) car.y += ny * 0.6;
+              }
+              const scrapeRetention = Math.pow(1 - (0.012 + 0.036 * sinTheta), timeScale);
+              car.speed *= scrapeRetention;
+              car.moveVx *= scrapeRetention;
+              car.moveVy *= scrapeRetention;
+            } else if (sinTheta < 0.707) {
+              // STAGE 2 (22° - 45°): Diagonal hit -> sideways deflection + ~65% speed drop, keeps ~35% forward roll
+              if (moveSpeed > 2.0 && car.collisionFlashTimer <= 0) {
+                AudioEngine.playCrash();
+              }
+              if (blockedX) {
+                if (!isBodyBlockedAt(car.x, car.y + stepY * 0.35)) car.y += stepY * 0.35;
+                car.moveVx = 0;
+                car.moveVy *= 0.35;
+              } else {
+                if (!isBodyBlockedAt(car.x + stepX * 0.35, car.y)) car.x += stepX * 0.35;
+                car.moveVy = 0;
+                car.moveVx *= 0.35;
+              }
+              car.speed *= 0.35;
+              car.collisionFlashTimer = 0.12;
+              const deflectDist = Math.max(2.0, Math.min(8.5, 1.5 + 0.85 * normalImpactSpeed));
+              startCollisionRecoil(nx, ny, deflectDist, 0.075, false);
+            } else {
+              // STAGE 3 (>= 45°): Direct hit -> immediate speed = 0 + speed-based knockback + immediate stop
+              if (moveSpeed > 1.6 && car.collisionFlashTimer <= 0) {
+                AudioEngine.playCrash();
+              }
+              const knockDist = Math.max(2.0, Math.min(22.0, 1.8 + 1.55 * normalImpactSpeed));
+              const knockDur = Math.max(0.075, Math.min(0.135, 0.075 + 0.0045 * normalImpactSpeed));
+              car.speed = 0;
+              car.moveVx = 0;
+              car.moveVy = 0;
+              car.collisionFlashTimer = 0.16;
+              startCollisionRecoil(0.70 * nx - 0.30 * normVx, 0.70 * ny - 0.30 * normVy, knockDist, knockDur, true);
+            }
+          }
+        }
       }
 
-      car.isColliding = collidedThisFactor && isAccelerating;
+      if (car.collisionFlashTimer > 0) {
+        car.collisionFlashTimer = Math.max(0, car.collisionFlashTimer - dt);
+      }
+      car.isColliding = (collidedThisFrame && rawThrottleHeld) || car.collisionFlashTimer > 0;
 
       const lastPoint = carTrailPath[carTrailPath.length - 1];
       const distFromLast = Math.hypot(car.x - lastPoint.x, car.y - lastPoint.y);
