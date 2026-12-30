@@ -4838,7 +4838,10 @@
       updateControlUI();
       initMenuBgMazeAnimation();
       const restoredPausedRace = restorePausedRaceSnapshot();
-      setupBackNavigation();
+      Promise.resolve(authReady).finally(() => {
+        cleanAuthCallbackUrl();
+        setupBackNavigation();
+      });
       runInitialLoadingScreen(authReady, restoredPausedRace);
     });
 
@@ -5702,6 +5705,11 @@
     }
 
     function handleBackRequest(source = 'native') {
+      const loadingScreen = document.getElementById('modal-loading-screen');
+      if (loadingScreen && !loadingScreen.classList.contains('hidden')) {
+        return false;
+      }
+
       if (activeBackConfirmation === 'exit') {
         return confirmBackAction(source);
       }
@@ -5844,6 +5852,16 @@
       return false;
     }
 
+    function cleanAuthCallbackUrl() {
+      const hash = window.location.hash || '';
+      const hasAuthFragment = /(^|[&#])(access_token|refresh_token|provider_token|expires_in|error_description|type)=/i.test(hash);
+      const hasTrailingEmptyHash = !hash && window.location.href.endsWith('#');
+      if (hasAuthFragment || hasTrailingEmptyHash) {
+        const cleanUrl = `${window.location.pathname}${window.location.search}`;
+        window.history.replaceState(window.history.state, '', cleanUrl);
+      }
+    }
+
     function setupBackNavigation() {
       if (backNavigationInitialized) return;
       backNavigationInitialized = true;
@@ -5859,14 +5877,28 @@
       }
 
       if (window.TurboMazeNative || typeof appPlugin?.addListener === 'function') return;
+      cleanAuthCallbackUrl();
+      const cleanTrapUrl = `${window.location.pathname}${window.location.search}`;
       browserHistoryLengthBeforeTrap = window.history.length;
-      window.history.pushState({ turboMazeBackTrap: true }, '', window.location.href);
-      window.addEventListener('popstate', () => {
+      window.history.replaceState({ turboMazeBackBase: true }, '', cleanTrapUrl);
+      window.history.pushState({ turboMazeBackTrap: true }, '', cleanTrapUrl);
+      window.addEventListener('popstate', (event) => {
         if (browserHistoryExitPending) {
           browserHistoryExitPending = false;
           return;
         }
-        window.history.pushState({ turboMazeBackTrap: true }, '', window.location.href);
+        // Ignore forward hash mutations (e.g. OAuth #access_token cleanup setting location.hash = '')
+        if (!event.state?.turboMazeBackBase) {
+          cleanAuthCallbackUrl();
+          window.history.replaceState(
+            { turboMazeBackTrap: true },
+            '',
+            `${window.location.pathname}${window.location.search}`
+          );
+          return;
+        }
+        const nextCleanUrl = `${window.location.pathname}${window.location.search}`;
+        window.history.pushState({ turboMazeBackTrap: true }, '', nextCleanUrl);
         handleBackRequest('browser-popstate');
       });
     }
